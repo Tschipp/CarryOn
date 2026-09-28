@@ -4,7 +4,8 @@
     "package": "tschipp.carryon.mixin",
     "compatibilityLevel": "JAVA_17",
     "mixins": [
-        "PlayerMixinFabric"
+        "PlayerMixinFabric",
+        "ServerEntityMixin"
     ],
     "client": [
       "ItemInHandRendererMixin",

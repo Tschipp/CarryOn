@@ -14,6 +14,9 @@ import tschipp.carryon.config.forge.ConfigLoaderImpl;
 @EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
 public class CarryOnForge {
 
+    // Bumped whenever packets change in an incompatible way, so mismatched client/server versions get a clear error
+    private static final String PROTOCOL_VERSION = "2";
+
     public static SimpleChannel network;
 
     public CarryOnForge() {
@@ -31,7 +34,7 @@ public class CarryOnForge {
 
     private void setup(final FMLCommonSetupEvent event)
     {
-        network = NetworkRegistry.newSimpleChannel(new ResourceLocation(Constants.MOD_ID, "carryonpackets"), () -> "1.0", "1.0"::equals, "1.0"::equals);
+        network = NetworkRegistry.newSimpleChannel(new ResourceLocation(Constants.MOD_ID, "carryonpackets"), () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals);
 
         CarryOnCommon.registerServerPackets();
         CarryOnCommon.registerClientPackets();

@@ -1,6 +1,7 @@
 package tschipp.carryon.events;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -16,9 +17,12 @@ import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent.Phase;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
 import net.minecraftforge.event.entity.player.PlayerEvent.Clone;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -32,6 +36,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import tschipp.carryon.CarryOnCommon;
 import tschipp.carryon.Constants;
+import tschipp.carryon.carry.CarryOnDataCapabilityProvider;
 import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.common.carry.CarryOnData.CarryType;
 import tschipp.carryon.common.carry.CarryOnDataManager;
@@ -159,8 +164,36 @@ public class CommonEvents
 	@SubscribeEvent
 	public static void onClone(Clone event)
 	{
-		if (!event.getOriginal().level().isClientSide)
-			PlacementHandler.placeCarriedOnDeath((ServerPlayer) event.getOriginal(), (ServerPlayer) event.getEntity(), event.isWasDeath());
+		if (!event.getOriginal().level().isClientSide) {
+			Player oldPlayer = event.getOriginal();
+			// The capabilities of the old player are invalidated at this point
+			oldPlayer.reviveCaps();
+			PlacementHandler.placeCarriedOnDeath((ServerPlayer) oldPlayer, (ServerPlayer) event.getEntity(), event.isWasDeath());
+			oldPlayer.invalidateCaps();
+		}
+	}
+
+	@SubscribeEvent
+	public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event)
+	{
+		if (event.getObject() instanceof Player)
+			event.addCapability(new ResourceLocation(Constants.MOD_ID, "carry_on_data"), new CarryOnDataCapabilityProvider());
+	}
+
+	@SubscribeEvent
+	public static void onStartTracking(PlayerEvent.StartTracking event)
+	{
+		// Send the carry data of the player that is now being tracked to the player that tracks them
+		if (event.getEntity() instanceof ServerPlayer tracker && event.getTarget() instanceof ServerPlayer tracked)
+			CarryOnDataManager.sendCarryData(tracked, tracker);
+	}
+
+	@SubscribeEvent
+	public static void onJoinLevel(EntityJoinLevelEvent event)
+	{
+		// Covers logging in, respawning and changing dimensions, which all create a new client side player
+		if (event.getEntity() instanceof ServerPlayer player)
+			CarryOnDataManager.sendCarryData(player, player);
 	}
 
 	@SubscribeEvent

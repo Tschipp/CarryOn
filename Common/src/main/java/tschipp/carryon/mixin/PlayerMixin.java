@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import tschipp.carryon.common.carry.CarryOnData;
-import tschipp.carryon.common.carry.CarryOnDataManager;
+import tschipp.carryon.platform.Services;
 
 @Mixin(Player.class)
 public abstract class PlayerMixin extends LivingEntity {
@@ -20,24 +20,17 @@ public abstract class PlayerMixin extends LivingEntity {
         super(type, level);
     }
 
-    @Inject(method = "defineSynchedData()V", at = @At("RETURN"))
-    private void onDefineSynchedData(CallbackInfo info) {
-        this.entityData.define(CarryOnDataManager.CARRY_DATA_KEY, new CompoundTag());
-    }
-
-    @Inject(method = "addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("RETURN"))
-    private void onAddAdditionalSaveData(CompoundTag tag, CallbackInfo info)
-    {
-        CarryOnData carry = CarryOnDataManager.getCarryData((Player)(Object)this);
-        tag.put("CarryOnData", carry.getNbt());
-    }
-
+    /**
+     * Migrates carry data saved by Carry On 2.1.2 and older, which stored it directly in the player NBT.
+     * The data is now saved by the Forge capability / Fabric attachment, so the old key is never written again.
+     */
     @Inject(method = "readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V", at = @At("RETURN"))
     private void onReadAdditionalSaveData(CompoundTag tag, CallbackInfo info)
     {
-        if (tag.contains("CarryOnData")) {
-            CarryOnData data = new CarryOnData(tag.getCompound("CarryOnData"));
-            CarryOnDataManager.setCarryData((Player) (Object) this, data);
+        if (tag.contains(CarryOnData.SERIALIZATION_KEY)) {
+            CarryOnData data = new CarryOnData(tag.getCompound(CarryOnData.SERIALIZATION_KEY));
+            // Store without syncing: the player is still being loaded and not connected yet
+            Services.PLATFORM.setCarryData((Player) (Object) this, data);
         }
     }
 

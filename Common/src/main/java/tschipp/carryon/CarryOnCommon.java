@@ -5,7 +5,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -16,6 +15,7 @@ import tschipp.carryon.common.carry.PlacementHandler;
 import tschipp.carryon.common.command.CommandCarryOn;
 import tschipp.carryon.config.ConfigLoader;
 import tschipp.carryon.networking.clientbound.ClientboundStartRidingPacket;
+import tschipp.carryon.networking.clientbound.ClientboundSyncCarryDataPacket;
 import tschipp.carryon.networking.clientbound.ClientboundSyncScriptsPacket;
 import tschipp.carryon.networking.serverbound.ServerboundCarryKeyPressedPacket;
 import tschipp.carryon.platform.Services;
@@ -53,6 +53,15 @@ public class CarryOnCommon
 				ClientboundSyncScriptsPacket::new,
 				ClientboundSyncScriptsPacket::handle
 		);
+
+		Services.PLATFORM.registerClientboundPacket(
+				Constants.PACKET_ID_SYNC_CARRY_ON_DATA,
+				3,
+				ClientboundSyncCarryDataPacket.class,
+				ClientboundSyncCarryDataPacket::toBytes,
+				ClientboundSyncCarryDataPacket::new,
+				ClientboundSyncCarryDataPacket::handle
+		);
 	}
 
 	public static void registerConfig()
@@ -72,6 +81,10 @@ public class CarryOnCommon
 	    CarryOnData carry = CarryOnDataManager.getCarryData(player);
 	    if(carry.isCarrying())
 	    {
+			// Safety net: resync once after joining or respawning, in case the client missed the initial sync
+			if(player.tickCount == 1)
+				CarryOnDataManager.syncCarryData(player);
+
 	        if(carry.getActiveScript().isPresent())
 	        {
 	            String cmd = carry.getActiveScript().get().scriptEffects().commandLoop();
@@ -137,26 +150,21 @@ public class CarryOnCommon
 			return 1;
 		if(carry.isCarrying(CarryType.ENTITY))
 		{
-			Entity entity = carry.getEntity(level);
-			int i = (int) (entity.getBbHeight() * entity.getBbWidth());
-			if (i > 4)
-				i = 4;
-			if (!Constants.COMMON_CONFIG.settings.heavyEntities)
-				i = 1;
-			return (int) (i * Constants.COMMON_CONFIG.settings.entitySlownessMultiplier);
+			int i = 1;
+			if (Constants.COMMON_CONFIG.settings.heavyEntities)
+				i = carry.getWeight(level);
+
+			i = (int) (i * Constants.COMMON_CONFIG.settings.entitySlownessMultiplier);
+			return Math.min(i, 4);
 		}
 		if(carry.isCarrying(CarryType.BLOCK))
 		{
-			String nbt = carry.getNbt().toString();
-			int i = nbt.length() / 500;
+			int i = 1;
+			if (Constants.COMMON_CONFIG.settings.heavyTiles)
+				i = carry.getWeight(level);
 
-			if (i > 4)
-				i = 4;
-
-			if (!Constants.COMMON_CONFIG.settings.heavyTiles)
-				i = 1;
-
-			return (int) (i * Constants.COMMON_CONFIG.settings.blockSlownessMultiplier);
+			i = (int) (i * Constants.COMMON_CONFIG.settings.blockSlownessMultiplier);
+			return Math.min(i, 4);
 		}
 		return 0;
 	}

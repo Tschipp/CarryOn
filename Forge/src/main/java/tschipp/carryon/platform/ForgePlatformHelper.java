@@ -1,5 +1,6 @@
 package tschipp.carryon.platform;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +12,8 @@ import net.minecraftforge.network.NetworkEvent.Context;
 import net.minecraftforge.network.PacketDistributor;
 import tschipp.carryon.CarryOnCommonClient;
 import tschipp.carryon.CarryOnForge;
+import tschipp.carryon.carry.CarryOnDataCapabilityProvider;
+import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.config.BuiltConfig;
 import tschipp.carryon.config.forge.ConfigLoaderImpl;
 import tschipp.carryon.networking.PacketBase;
@@ -89,5 +92,25 @@ public class ForgePlatformHelper implements IPlatformHelper {
     public void sendPacketToPlayer(ResourceLocation id, PacketBase packet, ServerPlayer player)
     {
         CarryOnForge.network.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    @Override
+    public void sendPacketToTrackingAndSelf(ResourceLocation id, PacketBase packet, ServerPlayer player)
+    {
+        CarryOnForge.network.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
+    }
+
+    @Override
+    public CarryOnData getCarryData(Player player)
+    {
+        return player.getCapability(CarryOnDataCapabilityProvider.CARRY_ON_DATA_CAPABILITY)
+                .map(cap -> cap.getCarryData().clone())
+                .orElseGet(() -> new CarryOnData(new CompoundTag()));
+    }
+
+    @Override
+    public void setCarryData(Player player, CarryOnData data)
+    {
+        player.getCapability(CarryOnDataCapabilityProvider.CARRY_ON_DATA_CAPABILITY).ifPresent(cap -> cap.setCarryData(data.clone()));
     }
 }
