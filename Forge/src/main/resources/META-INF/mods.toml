@@ -6,7 +6,7 @@ issueTrackerURL="https://github.com/Tschipp/CarryOn/issues"
 
 [[mods]] #mandatory
     modId="carryon" #mandatory
-    version="${file.jarVersion}" #mandatory
+    version="${version}" #mandatory
     displayName="Carry On" #mandatory
     displayURL="https://tschipp.ch" #optional
     logoFile="logo.png" #optional

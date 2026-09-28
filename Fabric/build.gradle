@@ -1,45 +1,32 @@
 plugins {
-    id 'fabric-loom' version '1.0-SNAPSHOT'
-    id 'maven-publish'
-    id 'idea'
+    id 'multiloader-loader'
+    id 'net.fabricmc.fabric-loom-remap'
 }
-
-archivesBaseName = "${mod_id}-fabric-${minecraft_version}"
-
-apply from: 'https://raw.githubusercontent.com/MinecraftModDevelopment/Gradle-Collection/22e7d543a18cd30675277fbfa3669e3d9e206010/generic/secrets.gradle'
-
-if (project.hasProperty('secretFile')) {
-    loadSecrets(new File((String) findProperty('secretFile')))
-}
-if (System.getenv('BUILD_NUMBER') != null) {
-    version += "." + System.getenv('BUILD_NUMBER')
-}
-repositories {
-    maven { url 'https://jitpack.io' }
-    maven {
-        url "https://maven.siphalor.de/"
-        name "Siphalor's Maven"
-    }
-}
-
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    mappings loom.layered() {
+    mappings loom.layered {
         officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${parchment_mappings_fabric}@zip")
+        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
     }
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
     implementation group: 'com.google.code.findbugs', name: 'jsr305', version: '3.0.1'
-    implementation project(":Common")
-    include implementation("com.github.llamalad7.mixinextras:mixinextras-fabric:${mixinextras_version}")
-    annotationProcessor("com.github.llamalad7.mixinextras:mixinextras-fabric:${mixinextras_version}")
 
-    modRuntimeOnly "de.siphalor:amecsapi-1.20:1.5.0+mc1.20-pre1"
+    include(implementation("io.github.llamalad7:mixinextras-fabric:${mixinextras_version}"))
+    annotationProcessor("io.github.llamalad7:mixinextras-fabric:${mixinextras_version}")
 }
 
 loom {
+    def aw = project(':Common').file("src/main/resources/${mod_id}.accesswidener")
+    if (aw.exists()) {
+        accessWidenerPath.set(aw)
+    }
+    mixin {
+        // Generate a refmap like Forge does; the shared carryon.mixins.json references it
+        useLegacyMixinAp = true
+        defaultRefmapName.set("${mod_id}.refmap.json")
+    }
     runs {
         client {
             client()
@@ -52,44 +39,6 @@ loom {
             setConfigName("Fabric Server")
             ideConfigGenerated(true)
             runDir("run")
-        }
-    }
-}
-
-
-var refmap_target = archivesBaseName + "-"
-
-processResources {
-    from project(":Common").sourceSets.main.resources
-    inputs.property "version", project.version
-    inputs.property "refmap_target", refmap_target
-
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
-    }
-
-    filesMatching("carryon.mixins.json") {
-        expand "refmap_target": refmap_target
-    }
-}
-
-tasks.withType(JavaCompile) {
-    source(project(":Common").sourceSets.main.allSource)
-}
-
-publishing {
-    publications {
-        mavenJava(MavenPublication) {
-            groupId project.group
-            artifactId project.archivesBaseName
-            version project.version
-            from components.java
-        }
-    }
-
-    repositories {
-        maven {
-            url "file://" + System.getenv("local_maven")
         }
     }
 }
