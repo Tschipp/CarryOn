@@ -85,6 +85,14 @@ public class CarryOnCommon
 			if(player.tickCount == 1)
 				CarryOnDataManager.syncCarryData(player);
 
+			// The carried player is gone (e.g. dismounted by another mod, or a stale state from an old save)
+			if(carry.isCarrying(CarryType.PLAYER) && !player.isVehicle())
+			{
+				carry.clear();
+				CarryOnDataManager.setCarryData(player, carry);
+				return;
+			}
+
 	        if(carry.getActiveScript().isPresent())
 	        {
 	            String cmd = carry.getActiveScript().get().scriptEffects().commandLoop();
@@ -143,6 +151,30 @@ public class CarryOnCommon
 		}
 	}
 
+
+	/**
+	 * Called when a player disconnects or dies. If another player carries them, they are dropped first.
+	 * Otherwise vanilla removes the carrier from the world together with the disconnecting passenger.
+	 */
+	public static void onRiderDisconnected(ServerPlayer rider)
+	{
+		if (rider.getVehicle() instanceof ServerPlayer carrier)
+		{
+			CarryOnData carry = CarryOnDataManager.getCarryData(carrier);
+			if (carry.isCarrying(CarryType.PLAYER))
+				PlacementHandler.placeCarried(carrier);
+		}
+	}
+
+	public static void onPlayerDisconnected(ServerPlayer player)
+	{
+		onRiderDisconnected(player);
+
+		// A carried player can't be saved together with the carrier, so drop them
+		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		if (carry.isCarrying(CarryType.PLAYER))
+			PlacementHandler.placeCarried(player);
+	}
 
 	private static int potionLevel(CarryOnData carry, Level level)
 	{

@@ -3,6 +3,7 @@ package tschipp.carryon.config.fabric;
 import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 import org.apache.commons.io.FileUtils;
+import tschipp.carryon.Constants;
 import tschipp.carryon.config.*;
 
 import java.io.File;
@@ -30,14 +31,40 @@ public class ConfigLoaderImpl {
                 cfgPath.toFile().mkdirs();
                 FileUtils.write(cfgFile, GSON.toJson(entry.getKey()), StandardCharsets.UTF_8);
             } else {
-                JsonObject cfgJson = GSON.fromJson(FileUtils.readFileToString(cfgFile, StandardCharsets.UTF_8), JsonObject.class);
+                JsonObject cfgJson = null;
+                try {
+                    cfgJson = GSON.fromJson(FileUtils.readFileToString(cfgFile, StandardCharsets.UTF_8), JsonObject.class);
+                } catch (JsonParseException e) {
+                    // E.g. a file that was only partially written because the game crashed
+                    File backup = new File(cfgPath.toFile(), entry.getValue().fileName + ".json.broken");
+                    Constants.LOG.error("Config file " + cfgFile.getName() + " is malformed, replacing it with the default config. The broken file was saved as " + backup.getName(), e);
+                    FileUtils.copyFile(cfgFile, backup);
+                }
+
                 if(cfgJson == null)
                 {
-                    cfgPath.toFile().mkdirs();
+                    // Empty or malformed file
                     FileUtils.write(cfgFile, GSON.toJson(entry.getKey()), StandardCharsets.UTF_8);
                 }
-                FileUtils.write(cfgFile, GSON.toJson(loadConfig(entry.getValue(), cfgJson)), StandardCharsets.UTF_8);
+                else
+                {
+                    addMissingEntries(entry.getKey(), cfgJson);
+                    FileUtils.write(cfgFile, GSON.toJson(loadConfig(entry.getValue(), cfgJson)), StandardCharsets.UTF_8);
+                }
             }
+        }
+    }
+
+    /**
+     * Adds options that were added in a newer version to an existing config file, so they show up in it.
+     */
+    private static void addMissingEntries(JsonObject defaults, JsonObject config) {
+        for (Map.Entry<String, JsonElement> entry : defaults.entrySet()) {
+            JsonElement existing = config.get(entry.getKey());
+            if (existing == null)
+                config.add(entry.getKey(), entry.getValue().deepCopy());
+            else if (existing instanceof JsonObject existingCategory && entry.getValue() instanceof JsonObject defaultCategory)
+                addMissingEntries(defaultCategory, existingCategory);
         }
     }
 

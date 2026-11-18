@@ -39,6 +39,18 @@ public class ConfigLoader {
         ModelOverrideHandler.initModelOverrides();
     }
 
+    /**
+     * Called whenever tags are (re)loaded, on the logical server and on the logical client.
+     * The lists can reference tags and modded content, so they have to be rebuilt afterwards.
+     * The client only needs the model overrides, which are also rebuilt when connected to a dedicated server.
+     */
+    public static void onTagsLoaded(boolean client) {
+        if (client)
+            ModelOverrideHandler.initModelOverrides();
+        else
+            onConfigLoaded();
+    }
+
     public static BuiltCategory buildCategory(String categoryDesc, Object object) throws IllegalAccessException {
         Class<?> configClass = object.getClass();
         BuiltCategory category;

@@ -29,6 +29,12 @@ public class CarryConfig
 			public double maxDistance = 2.5;
 
 			@Property(
+					type = PropertyType.BOOLEAN,
+					description = "Pickup distance scales with player reach (Forge only)"
+			)
+			public boolean scaleDistance = true;
+
+			@Property(
 					type = PropertyType.DOUBLE,
 					description = "Max width of entities that can be picked up in survival mode",
 					minD = 0,
@@ -118,6 +124,12 @@ public class CarryConfig
 					description = "Use Whitelist instead of Blacklist for Stacking"
 			)
 			public boolean useWhitelistStacking = false;
+
+			@Property(
+					type = PropertyType.BOOLEAN,
+					description = "Also blacklist blocks and entities of mods that are known to crash the game, duplicate or delete items when picked up. This list is built into Carry On, so it also applies to existing configs."
+			)
+			public boolean useBuiltinBlacklist = true;
 
 			@Property(
 					type = PropertyType.BOOLEAN,
@@ -221,10 +233,10 @@ public class CarryConfig
 					description = "Blocks that cannot be picked up"
 			)
 			public String[] forbiddenTiles = {
-					"#forge:immovable", "#forge:relocation_not_supported", "minecraft:end_portal", "minecraft:piston_head",
+					"#forge:immovable", "#forge:relocation_not_supported", "#c:relocation_not_supported", "minecraft:end_portal", "minecraft:piston_head",
 					"minecraft:end_gateway", "minecraft:tall_grass", "minecraft:large_fern", "minecraft:peony",
 					"minecraft:rose_bush", "minecraft:lilac", "minecraft:sunflower", "minecraft:*_bed",
-					"minecraft:*_door", "minecraft:big_dripleaf_stem", "minecraft:waterlily", "minecraft:cake",
+					"minecraft:*_door", "minecraft:big_dripleaf_stem", "minecraft:lily_pad", "minecraft:cake",
 					"minecraft:nether_portal", "minecraft:tall_seagrass", "animania:block_trough",
 					"animania:block_invisiblock", "colossalchests:*", "ic2:*", "bigreactors:*", "forestry:*",
 					"tconstruct:*", "rustic:*", "botania:*", "astralsorcery:*", "quark:colored_bed_*",
@@ -243,12 +255,20 @@ public class CarryConfig
 					"magneticraft:refinery", "magneticraft:oil_heater", "magneticraft:hydraulic_press",
 					"magneticraft:multiblock_gap", "refinedstorage:*", "mcmultipart:*", "enderstorage:*",
 					"betterstorage:*", "practicallogistics2:*", "wearablebackpacks:*", "rftools:screen",
-					"rftools:creative_screen", "create:*", "magic_doorknob:*", "iceandfire:*", "ftbquests:*",
+					"rftools:creative_screen", "create*:*", "magic_doorknob:*", "iceandfire:*", "ftbquests:*",
 					"waystones:*", "contact:*", "framedblocks:*", "securitycraft:*", "forgemultipartcbe:*", "integrateddynamics:cable",
 					"mekanismgenerators:wind_generator", "cookingforblockheads:cabinet", "cookingforblockheads:corner", "cookingforblockheads:counter",
 					"cookingforblockheads:oven", "cookingforblockheads:toaster", "cookingforblockheads:milk_jar", "cookingforblockheads:cow_jar",
 					"cookingforblockheads:fruit_basket", "cookingforblockheads:cooking_table", "cookingforblockheads:fridge", "cookingforblockheads:sink",
-					"powah:*", "advancementtrophies:trophy", "mekanismgenerators:heat_generator", "mna:filler_block"
+					"powah:*", "advancementtrophies:trophy", "mekanismgenerators:heat_generator", "mna:filler_block",
+					"chipped:*", "irons_spellbooks:*", "simple_pipes:*", "libmultipart:*", "quark:tiny_potato", "ait:*",
+					"vampirism:*", "extrastorage:*", "relics:researching_table", "graveyard:*", "immersivepetroleum:*",
+					"tardis:interior_door", "cuffed:*", "littletiles:*", "butchersdelight:*", "extended_drawers:*",
+					"functionalstorage:*", "sophisticatedstorage:*", "farmersdelight:*",
+					"modern_industrialization:*_cable", "modern_industrialization:item_pipe", "modern_industrialization:*_item_pipe",
+					"modern_industrialization:fluid_pipe", "modern_industrialization:*_fluid_pipe",
+					"yigd:*", "domum_ornamentum:*", "connectiblechains:*", "cobblemon:*", "snowrealmagic:*", "forbidden_arcanus:black_hole",
+					"sgjourney:*", "copycats:*", "expandedstorage:*", "replication:*", "coloreditemframes:*", "quarryplus:*", "fastpaintings:*"
 			};
 
 			@Property(
@@ -256,12 +276,18 @@ public class CarryConfig
 					description = "Entities that cannot be picked up"
 			)
 			public String[] forbiddenEntities = {
+					"#c:capturing_not_supported", "#c:teleporting_not_supported",
 					"minecraft:end_crystal", "minecraft:ender_dragon", "minecraft:ghast",
 					"minecraft:shulker", "minecraft:leash_knot", "minecraft:armor_stand",
-					"minecraft:item_frame", "minecraft:painting", "minecraft:shulker_bullet",
+					"minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:painting", "minecraft:shulker_bullet",
+					"minecraft:fireball", "minecraft:small_fireball", "minecraft:dragon_fireball", "minecraft:wither_skull",
+					"minecraft:evoker_fangs", "minecraft:tnt", "minecraft:trident", "minecraft:arrow", "minecraft:spectral_arrow",
+					"minecraft:interaction", "minecraft:marker", "minecraft:block_display", "minecraft:item_display", "minecraft:text_display",
 					"animania:hamster", "animania:ferret*", "animania:hedgehog*", "animania:cart",
 					"animania:wagon", "mynko:*", "pixelmon:*", "mocreatures:*", "quark:totem", "vehicle:*",
-					"securitycraft:*", "taterzens:npc", "easy_npc:*", "bodiesbodies:dead_body"
+					"securitycraft:*", "taterzens:npc", "easy_npc:*", "bodiesbodies:dead_body", "littletiles:*",
+					"connectiblechains:*", "cobblemon:*", "create:*", "swem:*", "toms_mobs:*",
+					"simulated:*", "aeronautics:*", "offroad:*", "coloreditemframes:*", "wan_ancient_beasts:*"
 			};
 
 			@Property(
@@ -269,7 +295,8 @@ public class CarryConfig
 					description = "Entities that cannot have other entities stacked on top of them"
 			)
 			public String[] forbiddenStacking = {
-					"minecraft:horse"
+					"minecraft:horse",
+					"minecraft:ender_dragon"
 			};
 		}
 

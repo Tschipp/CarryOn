@@ -35,7 +35,7 @@ public class ClientboundStartRidingPacket extends PacketBase
 		Entity otherPlayer = player.level().getEntity(this.entityId);
 		if(otherPlayer != null)
 			if(ride)
-				otherPlayer.startRiding(player);
+				otherPlayer.startRiding(player, true);
 			else
 				otherPlayer.stopRiding();
 	}

@@ -15,8 +15,10 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 import tschipp.carryon.Constants;
 import tschipp.carryon.common.config.ListHandler;
@@ -26,6 +28,7 @@ import tschipp.carryon.common.scripting.CarryOnScript;
 import tschipp.carryon.common.scripting.ScriptManager;
 import tschipp.carryon.networking.clientbound.ClientboundStartRidingPacket;
 import tschipp.carryon.platform.Services;
+import tschipp.carryon.utils.SizeHelper;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
@@ -37,10 +40,15 @@ public class PickupHandler {
 
     public static boolean canCarryGeneral(ServerPlayer player, Vec3 pos)
     {
+        return canCarryGeneral(player, pos, false);
+    }
+
+    public static boolean canCarryGeneral(ServerPlayer player, Vec3 pos, boolean isEntity)
+    {
         if(!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())
             return false;
 
-        if(player.position().distanceTo(pos) > Constants.COMMON_CONFIG.settings.maxDistance)
+        if(!isInDistance(player, pos, isEntity))
             return false;
 
         CarryOnData carry = CarryOnDataManager.getCarryData(player);
@@ -62,6 +70,25 @@ public class PickupHandler {
         return true;
     }
 
+    private static boolean isInDistance(ServerPlayer player, Vec3 pos, boolean isEntity)
+    {
+        double maxDistance = Constants.COMMON_CONFIG.settings.maxDistance;
+        if(Constants.COMMON_CONFIG.settings.scaleDistance)
+            maxDistance *= Services.PLATFORM.getReachScale(player, isEntity);
+
+        // distanceToSqr instead of position().distanceTo(), because mods like Valkyrien Skies or
+        // Create Aeronautics patch it to account for ships
+        return player.distanceToSqr(pos) <= maxDistance * maxDistance;
+    }
+
+    private static <T extends Comparable<T>> boolean hasPropertyType(BlockState state, Property<T> prop)
+    {
+        for (var p : state.getProperties()) {
+            if(p.getValueClass().equals(prop.getValueClass()))
+                return true;
+        }
+        return false;
+    }
 
     public static boolean tryPickUpBlock(ServerPlayer player, BlockPos pos, Level level, @Nullable BiFunction<BlockState, BlockPos, Boolean> pickupCallback)
     {
@@ -75,13 +102,20 @@ public class PickupHandler {
         if(blockEntity != null)
             nbt = blockEntity.saveWithId();
 
+        Optional<CarryOnScript> result =  ScriptManager.inspectBlock(state, level, pos, nbt);
+        boolean overrideChecks = result.map(CarryOnScript::overrideChecks).orElse(false);
+
         if(!ListHandler.isPermitted(state.getBlock()))
             return false;
 
-        if(state.getDestroySpeed(level, pos) == -1 && !player.isCreative() && !Constants.COMMON_CONFIG.settings.pickupUnbreakableBlocks)
+        // Only half of double blocks like doors or tall plants would be picked up
+        if(hasPropertyType(state, DoorBlock.HALF))
             return false;
 
-        if(blockEntity == null && !Constants.COMMON_CONFIG.settings.pickupAllBlocks)
+        if(!overrideChecks && state.getDestroySpeed(level, pos) == -1 && !player.isCreative() && !Constants.COMMON_CONFIG.settings.pickupUnbreakableBlocks)
+            return false;
+
+        if(!overrideChecks && blockEntity == null && !Constants.COMMON_CONFIG.settings.pickupAllBlocks)
             return false;
 
         //Check if TE is locked
@@ -98,11 +132,10 @@ public class PickupHandler {
                 return false;
         }
 
-        boolean doPickup = pickupCallback == null ? true : pickupCallback.apply(state, pos);
+        boolean doPickup = pickupCallback == null || pickupCallback.apply(state, pos);
         if(!doPickup)
             return false;
 
-        Optional<CarryOnScript> result =  ScriptManager.inspectBlock(state, level, pos, nbt);
         if(result.isPresent())
         {
             CarryOnScript script = result.get();
@@ -131,7 +164,7 @@ public class PickupHandler {
 
     public static boolean tryPickupEntity(ServerPlayer player, Entity entity, @Nullable Function<Entity, Boolean> pickupCallback)
     {
-        if(!canCarryGeneral(player, entity.position()))
+        if(!canCarryGeneral(player, entity.position(), true))
             return false;
 
         if (entity.invulnerableTime != 0)
@@ -148,20 +181,23 @@ public class PickupHandler {
                 return false;
         }
 
+        Optional<CarryOnScript> result =  ScriptManager.inspectEntity(entity);
+        boolean overrideChecks = result.map(CarryOnScript::overrideChecks).orElse(false);
+
         if(!ListHandler.isPermitted(entity))
         {
             //We can pick up baby animals even if the grown up animal is blacklisted.
-            if(!(entity instanceof AgeableMob ageableMob && Constants.COMMON_CONFIG.settings.allowBabies && (ageableMob.getAge() < 0 || ageableMob.isBaby())))
+            if(!overrideChecks && !(entity instanceof AgeableMob ageableMob && Constants.COMMON_CONFIG.settings.allowBabies && (ageableMob.getAge() < 0 || ageableMob.isBaby())))
                 return false;
         }
 
         //Non-Creative only guards
         if(!player.isCreative())
         {
-            if(!Constants.COMMON_CONFIG.settings.pickupHostileMobs && entity.getType().getCategory() == MobCategory.MONSTER)
+            if(!overrideChecks && !Constants.COMMON_CONFIG.settings.pickupHostileMobs && entity.getType().getCategory() == MobCategory.MONSTER)
                 return false;
 
-            if(Constants.COMMON_CONFIG.settings.maxEntityHeight < entity.getBbHeight() || Constants.COMMON_CONFIG.settings.maxEntityWidth < entity.getBbWidth())
+            if(Constants.COMMON_CONFIG.settings.maxEntityHeight < SizeHelper.getEntityHeight(entity) || Constants.COMMON_CONFIG.settings.maxEntityWidth < SizeHelper.getEntityWidth(entity))
                 return false;
         }
 
@@ -172,13 +208,12 @@ public class PickupHandler {
                 return false;
         }
 
-        boolean doPickup = pickupCallback == null ? true : pickupCallback.apply(entity);
+        boolean doPickup = pickupCallback == null || pickupCallback.apply(entity);
         if(!doPickup)
             return false;
 
         CarryOnData carry = CarryOnDataManager.getCarryData(player);
 
-        Optional<CarryOnScript> result =  ScriptManager.inspectEntity(entity);
         if(result.isPresent())
         {
             CarryOnScript script = result.get();
@@ -198,13 +233,17 @@ public class PickupHandler {
             otherPlayer.ejectPassengers();
             otherPlayer.stopRiding();
 
+            // Forced, because a sneaking player can't normally mount. If it still fails (e.g. another mod
+            // cancelled the mount), don't enter the carrying state without a player to carry.
+            if (!otherPlayer.startRiding(player, true))
+                return false;
+
             if (result.isPresent()) {
                 String cmd = result.get().scriptEffects().commandInit();
                 if (!cmd.isEmpty())
                     player.getServer().getCommands().performPrefixedCommand(player.getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().getName() + " run " + cmd);
             }
 
-            otherPlayer.startRiding(player);
             Services.PLATFORM.sendPacketToPlayer(Constants.PACKET_ID_START_RIDING, new ClientboundStartRidingPacket(otherPlayer.getId(), true), player);
             carry.setCarryingPlayer();
             player.swing(InteractionHand.MAIN_HAND, true);

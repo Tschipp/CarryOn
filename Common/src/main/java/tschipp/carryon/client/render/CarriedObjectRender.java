@@ -22,12 +22,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import tschipp.carryon.Constants;
+import tschipp.carryon.client.compat.RealCameraCompat;
 import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.common.carry.CarryOnData.CarryType;
 import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.scripting.CarryOnScript;
 import tschipp.carryon.common.scripting.CarryOnScript.ScriptRender;
 import tschipp.carryon.platform.Services;
+import tschipp.carryon.utils.SizeHelper;
 
 import java.util.Map;
 import java.util.Optional;
@@ -49,6 +51,9 @@ public class CarriedObjectRender
 			return false;
 
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		if (!carry.isCarrying(CarryType.ENTITY))
+			CarryRenderHelper.clearRenderEntity(player);
+
 		try {
 			if (carry.isCarrying(CarryType.BLOCK))
 				drawFirstPersonBlock(player, buffer, matrix, light, CarryRenderHelper.getRenderState(player));
@@ -118,8 +123,8 @@ public class CarriedObjectRender
 			entity.yRotO = 0.0f;
 			entity.setYHeadRot(0.0f);
 
-			float height = entity.getBbHeight();
-			float width = entity.getBbWidth();
+			float height = SizeHelper.getEntityHeight(entity);
+			float width = SizeHelper.getEntityWidth(entity);
 
 			matrix.pushPose();
 			matrix.scale(0.8f, 0.8f, 0.8f);
@@ -170,13 +175,17 @@ public class CarriedObjectRender
 
 		BufferSource buffer = MultiBufferSource.immediateWithBuffers(builders, Tesselator.getInstance().getBuilder());
 
+		CarryRenderHelper.cleanRenderEntityCache(level);
+
 		for (Player player : level.players())
 		{
 			try {
 
 				CarryOnData carry = CarryOnDataManager.getCarryData(player);
+				if (!carry.isCarrying(CarryType.ENTITY))
+					CarryRenderHelper.clearRenderEntity(player);
 
-				if (perspective == 0 && player == mc.player && !(Services.PLATFORM.isModLoaded("firstperson") || Services.PLATFORM.isModLoaded("firstpersonmod")))
+				if (perspective == 0 && player == mc.player && !(Services.PLATFORM.isModLoaded("firstperson") || Services.PLATFORM.isModLoaded("firstpersonmod") || RealCameraCompat.isRendering()))
 					continue;
 
 				light = manager.getPackedLightCoords(player, partialticks);

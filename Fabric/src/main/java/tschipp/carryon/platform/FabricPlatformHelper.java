@@ -87,6 +87,13 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public double getReachScale(Player player, boolean entityReach)
+    {
+        // Vanilla 1.20.1 and Fabric API have no reach attributes
+        return 1;
+    }
+
+    @Override
     public CarryOnData getCarryData(Player player)
     {
         CarryOnData data = player.getAttached(CarryOnFabricMod.CARRY_ON_DATA_ATTACHMENT_TYPE);

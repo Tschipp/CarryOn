@@ -2,6 +2,7 @@ package tschipp.carryon.events;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -30,8 +31,7 @@ public class CommonEvents {
     public static void registerEvents() {
 
         CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
-            if(!client)
-                ConfigLoader.onConfigLoaded();
+            ConfigLoader.onTagsLoaded(client);
         });
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
@@ -120,6 +120,15 @@ public class CommonEvents {
 
         // Each of these creates a new client side player, which needs the carry data again.
         // Players tracking this player receive it from ServerEntityMixin.
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            CarryOnCommon.onPlayerDisconnected(handler.getPlayer());
+        });
+
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            if (entity instanceof ServerPlayer player)
+                CarryOnCommon.onRiderDisconnected(player);
+        });
+
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             CarryOnDataManager.sendCarryData(handler.getPlayer(), handler.getPlayer());
         });

@@ -4,7 +4,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.network.NetworkDirection;
@@ -98,6 +100,16 @@ public class ForgePlatformHelper implements IPlatformHelper {
     public void sendPacketToTrackingAndSelf(ResourceLocation id, PacketBase packet, ServerPlayer player)
     {
         CarryOnForge.network.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
+    }
+
+    @Override
+    public double getReachScale(Player player, boolean entityReach)
+    {
+        Attribute reach = entityReach ? ForgeMod.ENTITY_REACH.get() : ForgeMod.BLOCK_REACH.get();
+        double base = player.getAttributeBaseValue(reach);
+        if (base <= 0)
+            return 1;
+        return player.getAttributeValue(reach) / base;
     }
 
     @Override

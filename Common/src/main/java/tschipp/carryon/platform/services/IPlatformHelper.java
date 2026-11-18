@@ -51,6 +51,12 @@ public interface IPlatformHelper {
     void sendPacketToTrackingAndSelf(ResourceLocation id, PacketBase packet, ServerPlayer player);
 
     /**
+     * Returns how much the player's reach is increased compared to the default reach, e.g. 2 for double the reach.
+     * Returns 1 if the platform has no reach attributes.
+     */
+    double getReachScale(Player player, boolean entityReach);
+
+    /**
      * Returns a copy of the carry data stored on the player.
      */
     CarryOnData getCarryData(Player player);

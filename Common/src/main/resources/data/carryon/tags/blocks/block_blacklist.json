@@ -1,5 +1,7 @@
 {
   "replace": false,
   "values": [
+    { "id": "forbidden_arcanus:black_hole", "required": false },
+    { "id": "farmersdelight:cutting_board", "required": false }
   ]
 }

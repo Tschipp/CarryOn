@@ -12,25 +12,49 @@ import tschipp.carryon.Constants;
 import tschipp.carryon.utils.StringHelper;
 
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 public class ListHandler {
 
-    private static Set<String> FORBIDDEN_TILES = new HashSet<>();
-    private static Set<String> FORBIDDEN_ENTITIES = new HashSet<>();
-    private static Set<String> ALLOWED_ENTITIES = new HashSet<>();
-    private static Set<String> ALLOWED_TILES = new HashSet<>();
-    private static Set<String> FORBIDDEN_STACKING = new HashSet<>();
-    private static Set<String> ALLOWED_STACKING = new HashSet<>();
+    // The lists are rebuilt whenever tags or the config are (re)loaded, which can happen on another thread.
+    // They are replaced with fully built collections instead of being cleared and refilled in place.
+    private static volatile Set<String> FORBIDDEN_TILES = new HashSet<>();
+    private static volatile Set<String> FORBIDDEN_ENTITIES = new HashSet<>();
+    private static volatile Set<String> ALLOWED_ENTITIES = new HashSet<>();
+    private static volatile Set<String> ALLOWED_TILES = new HashSet<>();
+    private static volatile Set<String> FORBIDDEN_STACKING = new HashSet<>();
+    private static volatile Set<String> ALLOWED_STACKING = new HashSet<>();
 
-    private static List<TagKey<Block>> FORBIDDEN_TILES_TAGS = new ArrayList<>();
-    private static List<TagKey<EntityType<?>>> FORBIDDEN_ENTITIES_TAGS = new ArrayList<>();
-    private static List<TagKey<EntityType<?>>> ALLOWED_ENTITIES_TAGS = new ArrayList<>();
-    private static List<TagKey<Block>> ALLOWED_TILES_TAGS = new ArrayList<>();
-    private static List<TagKey<EntityType<?>>> FORBIDDEN_STACKING_TAGS = new ArrayList<>();
-    private static List<TagKey<EntityType<?>>> ALLOWED_STACKING_TAGS = new ArrayList<>();
+    private static volatile List<TagKey<Block>> FORBIDDEN_TILES_TAGS = new ArrayList<>();
+    private static volatile List<TagKey<EntityType<?>>> FORBIDDEN_ENTITIES_TAGS = new ArrayList<>();
+    private static volatile List<TagKey<EntityType<?>>> ALLOWED_ENTITIES_TAGS = new ArrayList<>();
+    private static volatile List<TagKey<Block>> ALLOWED_TILES_TAGS = new ArrayList<>();
+    private static volatile List<TagKey<EntityType<?>>> FORBIDDEN_STACKING_TAGS = new ArrayList<>();
+    private static volatile List<TagKey<EntityType<?>>> ALLOWED_STACKING_TAGS = new ArrayList<>();
 
-    private static Set<Property<?>> PROPERTY_EXCEPTION_CLASSES = new HashSet<>();
+    private static volatile Set<Property<?>> PROPERTY_EXCEPTION_CLASSES = new HashSet<>();
+
+    // Blocks and entities that are known to crash the game, duplicate or delete items when picked up.
+    // Unlike the config defaults, these also apply to existing configs. Concrete ids are in the carryon blacklist tags instead.
+    private static final List<String> BUILTIN_FORBIDDEN_TILES = List.of(
+            "littletiles:*", "snowrealmagic:*", "quarryplus:*", "fastpaintings:*", "yigd:*",
+            "expandedstorage:*", "functionalstorage:*", "extended_drawers:*", "sophisticatedstorage:*",
+            "copycats:*", "domum_ornamentum:*", "replication:*", "sgjourney:*", "butchersdelight:*",
+            "modern_industrialization:*_cable", "modern_industrialization:item_pipe", "modern_industrialization:*_item_pipe",
+            "modern_industrialization:fluid_pipe", "modern_industrialization:*_fluid_pipe"
+    );
+    private static final List<String> BUILTIN_FORBIDDEN_ENTITIES = List.of(
+            "littletiles:*", "create:*", "swem:*", "toms_mobs:*", "connectiblechains:*", "coloreditemframes:*"
+    );
+
+    // Entries added by other mods (IMC). Kept separately, so they survive rebuilding the lists.
+    private static final List<String> EXTRA_FORBIDDEN_TILES = new CopyOnWriteArrayList<>();
+    private static final List<String> EXTRA_FORBIDDEN_ENTITIES = new CopyOnWriteArrayList<>();
+    private static final List<String> EXTRA_ALLOWED_TILES = new CopyOnWriteArrayList<>();
+    private static final List<String> EXTRA_ALLOWED_ENTITIES = new CopyOnWriteArrayList<>();
+    private static final List<String> EXTRA_FORBIDDEN_STACKING = new CopyOnWriteArrayList<>();
+    private static final List<String> EXTRA_ALLOWED_STACKING = new CopyOnWriteArrayList<>();
 
     public static boolean isPermitted(Block block)
     {
@@ -85,47 +109,56 @@ public class ListHandler {
 
     public static void initConfigLists()
     {
-        FORBIDDEN_ENTITIES.clear();
-        FORBIDDEN_ENTITIES_TAGS.clear();
-        FORBIDDEN_STACKING.clear();
-        FORBIDDEN_STACKING_TAGS.clear();
-        FORBIDDEN_TILES.clear();
-        FORBIDDEN_TILES_TAGS.clear();
-        ALLOWED_ENTITIES.clear();
-        ALLOWED_ENTITIES_TAGS.clear();
-        ALLOWED_STACKING.clear();
-        ALLOWED_STACKING_TAGS.clear();
-        ALLOWED_TILES.clear();
-        ALLOWED_TILES_TAGS.clear();
-        PROPERTY_EXCEPTION_CLASSES.clear();
-
         Map<ResourceLocation, TagKey<Block>> blocktags = BuiltInRegistries.BLOCK.getTagNames().collect(Collectors.toMap(t -> t.location(), t -> t));
         Map<ResourceLocation, TagKey<EntityType<?>>> entitytags = BuiltInRegistries.ENTITY_TYPE.getTagNames().collect(Collectors.toMap(t -> t.location(), t -> t));
 
+        Set<String> forbiddenTiles = new HashSet<>();
+        List<TagKey<Block>> forbiddenTilesTags = new ArrayList<>();
         List<String> forbidden = new ArrayList<>(List.of(Constants.COMMON_CONFIG.blacklist.forbiddenTiles));
         forbidden.add("#carryon:block_blacklist");
-        addWithWildcards(forbidden, FORBIDDEN_TILES, BuiltInRegistries.BLOCK, blocktags, FORBIDDEN_TILES_TAGS);
+        forbidden.addAll(EXTRA_FORBIDDEN_TILES);
+        if(Constants.COMMON_CONFIG.settings.useBuiltinBlacklist)
+            forbidden.addAll(BUILTIN_FORBIDDEN_TILES);
+        addWithWildcards(forbidden, forbiddenTiles, BuiltInRegistries.BLOCK, blocktags, forbiddenTilesTags);
 
+        Set<String> forbiddenEntities = new HashSet<>();
+        List<TagKey<EntityType<?>>> forbiddenEntitiesTags = new ArrayList<>();
         List<String> forbiddenEntity = new ArrayList<>(List.of(Constants.COMMON_CONFIG.blacklist.forbiddenEntities));
         forbiddenEntity.add("#carryon:entity_blacklist");
-        addWithWildcards(forbiddenEntity, FORBIDDEN_ENTITIES, BuiltInRegistries.ENTITY_TYPE, entitytags, FORBIDDEN_ENTITIES_TAGS);
+        forbiddenEntity.addAll(EXTRA_FORBIDDEN_ENTITIES);
+        if(Constants.COMMON_CONFIG.settings.useBuiltinBlacklist)
+            forbiddenEntity.addAll(BUILTIN_FORBIDDEN_ENTITIES);
+        addWithWildcards(forbiddenEntity, forbiddenEntities, BuiltInRegistries.ENTITY_TYPE, entitytags, forbiddenEntitiesTags);
 
-        List<String> allowedEntities = new ArrayList<>(List.of(Constants.COMMON_CONFIG.whitelist.allowedEntities));
-        allowedEntities.add("#carryon:entity_whitelist");
-        addWithWildcards(allowedEntities, ALLOWED_ENTITIES, BuiltInRegistries.ENTITY_TYPE, entitytags, ALLOWED_ENTITIES_TAGS);
+        Set<String> allowedEntities = new HashSet<>();
+        List<TagKey<EntityType<?>>> allowedEntitiesTags = new ArrayList<>();
+        List<String> allowedEntity = new ArrayList<>(List.of(Constants.COMMON_CONFIG.whitelist.allowedEntities));
+        allowedEntity.add("#carryon:entity_whitelist");
+        allowedEntity.addAll(EXTRA_ALLOWED_ENTITIES);
+        addWithWildcards(allowedEntity, allowedEntities, BuiltInRegistries.ENTITY_TYPE, entitytags, allowedEntitiesTags);
 
+        Set<String> allowedTiles = new HashSet<>();
+        List<TagKey<Block>> allowedTilesTags = new ArrayList<>();
         List<String> allowedBlocks = new ArrayList<>(List.of(Constants.COMMON_CONFIG.whitelist.allowedBlocks));
         allowedBlocks.add("#carryon:block_whitelist");
-        addWithWildcards(allowedBlocks, ALLOWED_TILES, BuiltInRegistries.BLOCK, blocktags, ALLOWED_TILES_TAGS);
+        allowedBlocks.addAll(EXTRA_ALLOWED_TILES);
+        addWithWildcards(allowedBlocks, allowedTiles, BuiltInRegistries.BLOCK, blocktags, allowedTilesTags);
 
-        List<String> forbiddenStacking = new ArrayList<>(List.of(Constants.COMMON_CONFIG.blacklist.forbiddenStacking));
-        forbiddenStacking.add("#carryon:stacking_blacklist");
-        addWithWildcards(forbiddenStacking, FORBIDDEN_STACKING, BuiltInRegistries.ENTITY_TYPE, entitytags, FORBIDDEN_STACKING_TAGS);
+        Set<String> forbiddenStacking = new HashSet<>();
+        List<TagKey<EntityType<?>>> forbiddenStackingTags = new ArrayList<>();
+        List<String> forbiddenStack = new ArrayList<>(List.of(Constants.COMMON_CONFIG.blacklist.forbiddenStacking));
+        forbiddenStack.add("#carryon:stacking_blacklist");
+        forbiddenStack.addAll(EXTRA_FORBIDDEN_STACKING);
+        addWithWildcards(forbiddenStack, forbiddenStacking, BuiltInRegistries.ENTITY_TYPE, entitytags, forbiddenStackingTags);
 
-        List<String> allowedStacking = new ArrayList<>(List.of(Constants.COMMON_CONFIG.whitelist.allowedStacking));
-        allowedStacking.add("#carryon:stacking_whitelist");
-        addWithWildcards(allowedStacking, ALLOWED_STACKING, BuiltInRegistries.ENTITY_TYPE, entitytags, ALLOWED_STACKING_TAGS);
+        Set<String> allowedStacking = new HashSet<>();
+        List<TagKey<EntityType<?>>> allowedStackingTags = new ArrayList<>();
+        List<String> allowedStack = new ArrayList<>(List.of(Constants.COMMON_CONFIG.whitelist.allowedStacking));
+        allowedStack.add("#carryon:stacking_whitelist");
+        allowedStack.addAll(EXTRA_ALLOWED_STACKING);
+        addWithWildcards(allowedStack, allowedStacking, BuiltInRegistries.ENTITY_TYPE, entitytags, allowedStackingTags);
 
+        Set<Property<?>> propertyExceptions = new HashSet<>();
         for(String propString : Constants.COMMON_CONFIG.settings.placementStateExceptions)
         {
             if(!propString.contains("[") || !propString.contains("]"))
@@ -136,10 +169,24 @@ public class ListHandler {
             for(String propName : props.split(",")) {
                 for (Property<?> prop : blk.defaultBlockState().getProperties()) {
                     if (prop.getName().equals(propName))
-                        PROPERTY_EXCEPTION_CLASSES.add(prop);
+                        propertyExceptions.add(prop);
                 }
             }
         }
+
+        FORBIDDEN_TILES = forbiddenTiles;
+        FORBIDDEN_TILES_TAGS = forbiddenTilesTags;
+        FORBIDDEN_ENTITIES = forbiddenEntities;
+        FORBIDDEN_ENTITIES_TAGS = forbiddenEntitiesTags;
+        ALLOWED_ENTITIES = allowedEntities;
+        ALLOWED_ENTITIES_TAGS = allowedEntitiesTags;
+        ALLOWED_TILES = allowedTiles;
+        ALLOWED_TILES_TAGS = allowedTilesTags;
+        FORBIDDEN_STACKING = forbiddenStacking;
+        FORBIDDEN_STACKING_TAGS = forbiddenStackingTags;
+        ALLOWED_STACKING = allowedStacking;
+        ALLOWED_STACKING_TAGS = allowedStackingTags;
+        PROPERTY_EXCEPTION_CLASSES = propertyExceptions;
     }
 
     private static <T> void addTag(String tag, Map<ResourceLocation, TagKey<T>> tagMap, List<TagKey<T>> tags) {
@@ -185,32 +232,38 @@ public class ListHandler {
 
     public static void addForbiddenTiles(String toAdd)
     {
+        EXTRA_FORBIDDEN_TILES.add(toAdd);
         FORBIDDEN_TILES.add(toAdd);
     }
 
     public static void addForbiddenEntities(String toAdd)
     {
+        EXTRA_FORBIDDEN_ENTITIES.add(toAdd);
         FORBIDDEN_ENTITIES.add(toAdd);
     }
 
     public static void addForbiddenStacking(String toAdd)
     {
+        EXTRA_FORBIDDEN_STACKING.add(toAdd);
         FORBIDDEN_STACKING.add(toAdd);
     }
 
     public static void addAllowedTiles(String toAdd)
     {
+        EXTRA_ALLOWED_TILES.add(toAdd);
         ALLOWED_TILES.add(toAdd);
     }
 
     public static void addAllowedEntities(String toAdd)
     {
+        EXTRA_ALLOWED_ENTITIES.add(toAdd);
         ALLOWED_ENTITIES.add(toAdd);
     }
 
     public static void addAllowedStacking(String toAdd)
     {
-        ALLOWED_ENTITIES.add(toAdd);
+        EXTRA_ALLOWED_STACKING.add(toAdd);
+        ALLOWED_STACKING.add(toAdd);
     }
 
 }

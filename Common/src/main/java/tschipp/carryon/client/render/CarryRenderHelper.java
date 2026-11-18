@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +18,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -31,11 +34,37 @@ import tschipp.carryon.common.carry.CarryOnData.CarryType;
 import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.scripting.CarryOnScript;
 import tschipp.carryon.common.scripting.CarryOnScript.ScriptRender;
+import tschipp.carryon.utils.SizeHelper;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 import java.util.Optional;
 
 public class CarryRenderHelper
 {
+	// Recreating the carried entity from NBT every frame is slow and gives it a new id each time,
+	// which e.g. makes jeb_ sheep flash colors, so the entity is cached per player.
+	private record CachedRenderEntity(@Nullable CompoundTag nbt, Optional<CarryOnScript> script, Level level, Entity entity) {}
+	private static final Map<UUID, CachedRenderEntity> RENDER_ENTITY_CACHE = new HashMap<>();
+
+	public static void clearRenderEntity(Player player)
+	{
+		RENDER_ENTITY_CACHE.remove(player.getUUID());
+	}
+
+	/**
+	 * Removes cached entities of players that are no longer in the given level, e.g. after they left or the client changed dimension.
+	 */
+	public static void cleanRenderEntityCache(Level level)
+	{
+		RENDER_ENTITY_CACHE.values().removeIf(cached -> cached.level() != level);
+		RENDER_ENTITY_CACHE.keySet().removeIf(uuid -> level.getPlayerByUUID(uuid) == null);
+	}
+
 	public static Vec3 getExactPos(Entity entity, float partialticks)
 	{
 		return new Vec3(entity.xOld + (entity.getX() - entity.xOld) * partialticks, entity.yOld + (entity.getY() - entity.yOld) * partialticks, entity.zOld + (entity.getZ() - entity.zOld) * partialticks);
@@ -181,9 +210,10 @@ public class CarryRenderHelper
 			matrix.translate(0, -1.6, -0.65);
 		matrix.scale(1.666f, 1.666f, 1.666f);
 
-		float height = entity.getBbHeight();
-		float width = entity.getBbWidth();
-		float multiplier = height * width;
+		float height = SizeHelper.getEntityHeight(entity);
+		float width = SizeHelper.getEntityWidth(entity);
+		// Capped, otherwise very large entities are scaled to zero or rendered inverted
+		float multiplier = Math.min(9.9f, height * width);
 		entity.yo = 0.0f;
 		entity.yRotO = 0.0f;
 		entity.setYHeadRot(0.0f);
@@ -291,11 +321,18 @@ public class CarryRenderHelper
 	public static Entity getRenderEntity(Player player)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		CompoundTag entityNbt = carry.getContentNbt();
+		Optional<CarryOnScript> activeScript = carry.getActiveScript();
+
+		CachedRenderEntity cached = RENDER_ENTITY_CACHE.get(player.getUUID());
+		if(cached != null && cached.level() == player.level() && Objects.equals(cached.nbt(), entityNbt) && cached.script().equals(activeScript))
+			return cached.entity();
+
 		Entity entity = carry.getEntity(player.level());
 
-		if(carry.getActiveScript().isPresent())
+		if(activeScript.isPresent())
 		{
-			CarryOnScript script = carry.getActiveScript().get();
+			CarryOnScript script = activeScript.get();
 			ScriptRender render = script.scriptRender();
 			if(render.renderNameEntity().isPresent())
 				entity = BuiltInRegistries.ENTITY_TYPE.get(render.renderNameEntity().get()).create(player.level());
@@ -304,6 +341,9 @@ public class CarryRenderHelper
 				entity.load(render.renderNBT().get());
 		}
 
+		// Fixed id, as a new entity takes the next free id
+		entity.setId(-1);
+		RENDER_ENTITY_CACHE.put(player.getUUID(), new CachedRenderEntity(entityNbt, activeScript, player.level(), entity));
 		return entity;
 	}
 
@@ -329,7 +369,7 @@ public class CarryRenderHelper
 		else if(carry.isCarrying(CarryType.ENTITY))
 		{
 			Entity entity = getRenderEntity(player);
-			return entity.getBbWidth();
+			return SizeHelper.getEntityWidth(entity);
 		}
 		else
 			return 1f;
@@ -357,7 +397,7 @@ public class CarryRenderHelper
 		else if(carry.isCarrying(CarryType.ENTITY))
 		{
 			Entity entity = getRenderEntity(player);
-			return entity.getBbHeight();
+			return SizeHelper.getEntityHeight(entity);
 		}
 		else
 			return 1f;
@@ -387,7 +427,7 @@ public class CarryRenderHelper
 
 	public static boolean isChest(Block block)
 	{
-		return block == Blocks.CHEST || block == Blocks.ENDER_CHEST || block == Blocks.TRAPPED_CHEST;
+		return block == Blocks.ENDER_CHEST || block instanceof ChestBlock;
 	}
 
 }

@@ -15,11 +15,13 @@ import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent.Phase;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -43,6 +45,7 @@ import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.carry.PickupHandler;
 import tschipp.carryon.common.carry.PlacementHandler;
 import tschipp.carryon.common.scripting.ScriptReloadListener;
+import tschipp.carryon.config.ConfigLoader;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE, modid = Constants.MOD_ID)
 public class CommonEvents
@@ -82,9 +85,9 @@ public class CommonEvents
 			} else {
 				PlacementHandler.tryPlaceEntity((ServerPlayer) player, pos, event.getFace(), (pPos, toPlace) -> {
 					if (toPlace instanceof Mob mob) {
-						FinalizeSpawn checkSpawn = new FinalizeSpawn(mob, (ServerLevelAccessor) level, pPos.x, pPos.y, pPos.z, level.getCurrentDifficultyAt(new BlockPos((int) pPos.x, (int) pPos.y, (int) pPos.z)), MobSpawnType.EVENT, null, null, null);
+						FinalizeSpawn checkSpawn = new FinalizeSpawn(mob, (ServerLevelAccessor) level, pPos.x, pPos.y, pPos.z, level.getCurrentDifficultyAt(BlockPos.containing(pPos)), MobSpawnType.EVENT, null, null, null);
 						MinecraftForge.EVENT_BUS.post(checkSpawn);
-						return event.getResult() != Result.DENY;
+						return !checkSpawn.isSpawnCancelled();
 					}
 					return true;
 				});
@@ -154,6 +157,13 @@ public class CommonEvents
 	}
 
 	@SubscribeEvent
+	public static void onTagsUpdated(TagsUpdatedEvent event)
+	{
+		// The config is loaded before tags exist, so tag entries in the black- and whitelists only work after this
+		ConfigLoader.onTagsLoaded(event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED);
+	}
+
+	@SubscribeEvent
 	public static void onServerTick(ServerTickEvent event)
 	{
 		if (event.phase == Phase.END)
@@ -186,6 +196,21 @@ public class CommonEvents
 		// Send the carry data of the player that is now being tracked to the player that tracks them
 		if (event.getEntity() instanceof ServerPlayer tracker && event.getTarget() instanceof ServerPlayer tracked)
 			CarryOnDataManager.sendCarryData(tracked, tracker);
+	}
+
+	@SubscribeEvent
+	public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event)
+	{
+		if (event.getEntity() instanceof ServerPlayer player)
+			CarryOnCommon.onPlayerDisconnected(player);
+	}
+
+	// Lowest priority, so it only runs if no other mod prevented the death
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void onPlayerDeath(LivingDeathEvent event)
+	{
+		if (event.getEntity() instanceof ServerPlayer player)
+			CarryOnCommon.onRiderDisconnected(player);
 	}
 
 	@SubscribeEvent

@@ -49,8 +49,9 @@ public class ClientEvents {
 
 	@OnlyIn(Dist.CLIENT)
 	@SubscribeEvent
-	public static void onGuiInit(ScreenEvent.Init.Pre event)
+	public static void onGuiInit(ScreenEvent.Init.Post event)
 	{
+		// Closed after init, as cancelling init leaves a half initialized screen, which crashes some mods (e.g. Create)
 		if (event.getScreen() != null)
 		{
 			boolean inventory = event.getScreen() instanceof AbstractContainerScreen;
@@ -63,9 +64,8 @@ public class ClientEvents {
 				if (carry.isCarrying())
 				{
 					mc.player.closeContainer();
-					mc.screen = null;
+					mc.setScreen(null);
 					mc.mouseHandler.grabMouse();
-					event.setCanceled(true);
 				}
 			}
 		}
