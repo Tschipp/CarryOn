@@ -192,6 +192,10 @@ public class PickupHandler {
 
     public static boolean tryPickupEntity(ServerPlayer player, Entity entity, @Nullable Function<Entity, Boolean> pickupCallback)
     {
+        entity = MultipartEntityResolver.resolve(entity, Constants.COMMON_CONFIG.settings.pickupMultipartParent, Services.PLATFORM::getMultipartParent);
+        if (entity == null)
+            return false;
+
         if(!isEntityInDistance(player, entity))
             return false;
 
