@@ -55,6 +55,12 @@ public class CarryConfig
 			public boolean scaleDistance = true;
 
 			@Property(
+					type = PropertyType.BOOLEAN,
+					description = "Pick up the parent entity when targeting a multipart entity. Set to false to retain the original behavior."
+			)
+			public boolean pickupMultipartParent = true;
+
+			@Property(
 					type = PropertyType.DOUBLE,
 					description = "Max width of entities that can be picked up in survival mode",
 					minD = 0,
