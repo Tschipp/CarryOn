@@ -25,7 +25,10 @@ public record ClientboundSyncCarryDataPacket(int iden, CarryOnData data) impleme
     public void handle(Player player) {
         Entity e = player.level().getEntity(this.iden);
         if(e instanceof Player p) {
-            p.getInventory().selected = data.getSelected();
+            // A carry key update can echo an older slot after the local player switches items.
+            if (p != player || data.isCarrying()) {
+                p.getInventory().selected = data.getSelected();
+            }
             CarryOnDataManager.setCarryData(p, data);
         }
     }
