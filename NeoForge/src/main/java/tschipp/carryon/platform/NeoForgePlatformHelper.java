@@ -70,7 +70,9 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public Entity getMultipartParent(Entity entity) {
-        return entity instanceof PartEntity<?> part ? part.getParent() : IPlatformHelper.super.getMultipartParent(entity);
+        if (!(entity instanceof PartEntity<?> part)) return IPlatformHelper.super.getMultipartParent(entity);
+        Entity parent = part.getParent();
+        return parent == entity ? null : parent;
     }
 
     @Override

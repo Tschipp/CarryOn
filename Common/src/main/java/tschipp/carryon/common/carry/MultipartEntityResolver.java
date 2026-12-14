@@ -12,10 +12,12 @@ final class MultipartEntityResolver {
     static <T> T resolve(T entity, boolean enabled, Function<T, T> parentOf) {
         if (!enabled) return entity;
 
-        Set<T> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        while (entity != null && seen.add(entity)) {
+        Set<T> seen = null;
+        while (entity != null) {
             T parent = parentOf.apply(entity);
             if (parent == entity) return entity;
+            if (seen == null) seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            if (!seen.add(entity)) return null;
             entity = parent;
         }
         return null;
