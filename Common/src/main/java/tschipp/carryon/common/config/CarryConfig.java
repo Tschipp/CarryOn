@@ -56,7 +56,7 @@ public class CarryConfig
 
 			@Property(
 					type = PropertyType.BOOLEAN,
-					description = "Pick up the parent entity when targeting a multipart entity. Set to false to retain the original behavior."
+					description = "Target the parent of a multipart entity for pickup and stacking. Set to false to retain the original behavior."
 			)
 			public boolean pickupMultipartParent = true;
 

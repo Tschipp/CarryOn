@@ -103,7 +103,7 @@ public class PickupHandler {
         return isInDistance(player, Vec3.atCenterOf(pos), distanceScale);
     }
 
-    private static boolean isEntityInDistance(ServerPlayer player, Entity entity)
+    static boolean isEntityInDistance(ServerPlayer player, Entity entity)
     {
         double distanceScale = 1.0d;
         if (Constants.COMMON_CONFIG.settings.scaleDistance)
