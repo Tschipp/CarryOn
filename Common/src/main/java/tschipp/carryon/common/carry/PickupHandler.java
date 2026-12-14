@@ -103,7 +103,7 @@ public class PickupHandler {
         return isInDistance(player, Vec3.atCenterOf(pos), distanceScale);
     }
 
-    private static boolean isEntityInDistance(ServerPlayer player, Entity entity)
+    static boolean isEntityInDistance(ServerPlayer player, Entity entity)
     {
         double distanceScale = 1.0d;
         if (Constants.COMMON_CONFIG.settings.scaleDistance)
@@ -192,6 +192,10 @@ public class PickupHandler {
 
     public static boolean tryPickupEntity(ServerPlayer player, Entity entity, @Nullable Function<Entity, Boolean> pickupCallback)
     {
+        entity = MultipartEntityResolver.resolve(entity, Constants.COMMON_CONFIG.settings.pickupMultipartParent, Services.PLATFORM::getMultipartParent);
+        if (entity == null)
+            return false;
+
         if(!isEntityInDistance(player, entity))
             return false;
 

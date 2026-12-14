@@ -224,6 +224,11 @@ public class PlacementHandler
 		if (!carry.isCarrying(CarryType.ENTITY) && !carry.isCarrying(CarryType.PLAYER))
 			return;
 
+		Entity target = MultipartEntityResolver.resolve(entityClicked, Constants.COMMON_CONFIG.settings.pickupMultipartParent, Services.PLATFORM::getMultipartParent);
+		if (target == null || (target != entityClicked && (target.isRemoved() || !PickupHandler.isEntityInDistance(player, target))))
+			return;
+		entityClicked = target;
+
 		Level level = player.level();
 		Entity entityHeld;
 		if (carry.isCarrying(CarryType.ENTITY))

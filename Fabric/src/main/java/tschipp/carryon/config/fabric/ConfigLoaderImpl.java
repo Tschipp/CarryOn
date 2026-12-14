@@ -56,6 +56,16 @@ public class ConfigLoaderImpl {
                     cfgPath.toFile().mkdirs();
                     FileUtils.write(cfgFile, GSON.toJson(entry.getKey()), StandardCharsets.UTF_8);
                 }
+                if (cfgJson != null && "carryon-common".equals(entry.getValue().fileName)) {
+                    JsonObject settings = cfgJson.getAsJsonObject("settings");
+                    JsonObject defaults = entry.getKey().getAsJsonObject("settings");
+                    if (settings == null) {
+                        cfgJson.add("settings", defaults.deepCopy());
+                    } else if (!settings.has("pickupMultipartParent")) {
+                        settings.add("//pickupMultipartParent", defaults.get("//pickupMultipartParent"));
+                        settings.add("pickupMultipartParent", defaults.get("pickupMultipartParent"));
+                    }
+                }
                 FileUtils.write(cfgFile, GSON.toJson(loadConfig(entry.getValue(), cfgJson)), StandardCharsets.UTF_8);
             }
         }
