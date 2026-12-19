@@ -236,6 +236,7 @@ public class PlacementHandler
 
 		double sizeHeldEntity = SizeHelper.getEntityHeight(entityHeld) * SizeHelper.getEntityWidth(entityHeld);
 		double distance = entityClicked.blockPosition().distSqr(player.blockPosition());
+		entityClicked = Services.PLATFORM.getMultipartParentOrSelf(entityClicked);
 		Entity lowestEntity = entityClicked.getRootVehicle();
 		int numPassengers = getPassengerCount(lowestEntity);
 		if (numPassengers < Constants.COMMON_CONFIG.settings.maxEntityStackLimit - 1) {
