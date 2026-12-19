@@ -126,6 +126,7 @@ public class CarryOnCommon
 
 	/**
 	 * Runs a script command as the given player. Does nothing if the command is empty.
+	 * Command feedback is suppressed, so operators don't see every script command in chat.
 	 */
 	public static void runScriptCommand(ServerPlayer player, String cmd)
 	{
@@ -140,7 +141,7 @@ public class CarryOnCommon
 			return;
 		}
 
-		server.getCommands().performPrefixedCommand(source, "/execute as " + player.getGameProfile().name() + " run " + cmd);
+		server.getCommands().performPrefixedCommand(source.withSuppressedOutput(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
 	}
 
 	/**

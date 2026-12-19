@@ -61,7 +61,7 @@ import java.util.function.BiFunction;
 public class PlacementHandler
 {
 
-	public static boolean tryPlaceBlock(ServerPlayer player, BlockPos pos, Direction facing, @Nullable BiFunction<BlockPos, BlockState, Boolean> placementCallback)
+	public static boolean tryPlaceBlock(ServerPlayer player, BlockPos pos, Direction facing, Vec3 clickLocation, @Nullable BiFunction<BlockPos, BlockState, Boolean> placementCallback)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
 		if (!carry.isCarrying(CarryOnData.CarryType.BLOCK))
@@ -73,12 +73,12 @@ public class PlacementHandler
 		Level level = player.level();
 		BlockState state = carry.getBlock();
 
-		BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(player.position(), facing, pos));
+		BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(clickLocation, facing, pos));
 
 		if (!level.getBlockState(pos).canBeReplaced(context))
 			pos = pos.relative(facing);
 
-		context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(player.position(), facing, pos));
+		context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(clickLocation, facing, pos));
 
 		BlockEntity blockEntity = carry.getBlockEntity(pos, level.registryAccess());
 

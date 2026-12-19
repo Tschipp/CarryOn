@@ -3,6 +3,10 @@
 ## [2.13.0] - 2026-12-13
 
 - Updated to Minecraft 26.4
+- Create Aeronautics/Simulated, Offroad, Sable, Universal Graves and Reliable Backpacks blocks are blacklisted for carrying by default (#1019, #982, #1005, #1007)
+- Fixed blocks like stairs ignoring where you clicked when being placed (#742)
+- Script commands no longer spam command feedback into operators' chat (#895)
+- Fixed the carrier staying stuck in the carrying state after a carried player dismounted
 
 ## [2.12.2] - 2026-11-09
 
