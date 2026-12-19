@@ -11,6 +11,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -157,9 +158,16 @@ public class CarryOnData {
         if(this.type != CarryType.ENTITY)
             throw new IllegalStateException("Called getEntity on data that contained " + this.type);
 
-        var optionalEntity = EntityType.create(nbt.getCompound("entity"), level);
+        CompoundTag entityData = nbt.getCompound("entity");
+        var optionalEntity = EntityType.create(entityData, level);
         if(optionalEntity.isPresent())
-            return optionalEntity.get();
+        {
+            Entity entity = optionalEntity.get();
+            //Restore saved health, so they are not healed after being recreated (tamed wolves)
+            if(entity instanceof LivingEntity living && entityData.contains("Health", Tag.TAG_ANY_NUMERIC))
+                living.setHealth(entityData.getFloat("Health"));
+            return entity;
+        }
 
         Constants.LOG.error("Called EntityType#create even though no entity data was present. Data: " + nbt.toString());
         this.clear();

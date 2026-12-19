@@ -2,6 +2,7 @@ package tschipp.carryon.compat;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -57,6 +58,51 @@ public class ArchitecturyCompat {
                 throw new RuntimeException(e);
             } catch (IllegalAccessException e) {
                 throw new RuntimeException(e);
+            }
+        }
+
+        return true;
+    }
+
+    private static Object BREAK_INVOKER_INSTANCE;
+    private static Method BREAK_BLOCK;
+    private static boolean breakSetupDone = false;
+
+    private static void setupBreak() {
+        breakSetupDone = true;
+        try {
+            Class<?> blockEvent = Class.forName("dev.architectury.event.events.common.BlockEvent");
+            Field breakField = blockEvent.getField("BREAK");
+            Method invoker = Class.forName("dev.architectury.event.Event").getMethod("invoker");
+            BREAK_INVOKER_INSTANCE = invoker.invoke(breakField.get(null));
+            Class<?> breakClass = Class.forName("dev.architectury.event.events.common.BlockEvent$Break");
+            Class<?> intValue = Class.forName("dev.architectury.utils.value.IntValue");
+            BREAK_BLOCK = breakClass.getMethod("breakBlock", Level.class, BlockPos.class, BlockState.class, ServerPlayer.class, intValue);
+        } catch (Exception e) {
+            Constants.LOG.warn("Error while initializing Architectury Compat: " + e);
+        }
+    }
+
+    /**
+     * Mods using Architectury (e.g. FTB Chunks) protect blocks with Architectury's break event, which isn't fired by Fabric's break event.
+     * Returns false if picking up the block should be prevented.
+     */
+    public static boolean sendBreakEvent(Level level, BlockPos pos, BlockState state, ServerPlayer player) {
+        if(!active())
+            return true;
+
+        if(!breakSetupDone)
+            setupBreak();
+
+        if(IS_FALSE == null)
+            setup();
+
+        if(BREAK_INVOKER_INSTANCE != null && BREAK_BLOCK != null && IS_FALSE != null) {
+            try {
+                Object eventResult = BREAK_BLOCK.invoke(BREAK_INVOKER_INSTANCE, level, pos, state, player, null);
+                return !(boolean) IS_FALSE.invoke(eventResult);
+            } catch (Exception e) {
+                Constants.LOG.warn("Error while sending Architectury break event: " + e);
             }
         }
 

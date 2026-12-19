@@ -32,7 +32,6 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.BlockEvent.BreakEvent;
 import net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent;
 import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.Event.Result;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -76,7 +75,7 @@ public class CommonEvents
 			}
 		} else {
 			if (carry.isCarrying(CarryType.BLOCK)) {
-				PlacementHandler.tryPlaceBlock((ServerPlayer) player, pos, event.getFace(), (pos2, state) -> {
+				PlacementHandler.tryPlaceBlock((ServerPlayer) player, pos, event.getFace(), event.getHitVec().getLocation(), (pos2, state) -> {
 					BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos2);
 					EntityPlaceEvent event1 = new EntityPlaceEvent(snapshot, level.getBlockState(pos), player);
 					MinecraftForge.EVENT_BUS.post(event1);
@@ -103,7 +102,8 @@ public class CommonEvents
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.HIGH)
+	// Low priority, to allow land claim mods to fire first
+	@SubscribeEvent(priority = EventPriority.LOW)
 	public static void onEntityRightClick(PlayerInteractEvent.EntityInteract event)
 	{
 		if (event.isCanceled())
@@ -113,24 +113,47 @@ public class CommonEvents
 		Level level = event.getLevel();
 		Entity target = event.getTarget();
 
-		if (level.isClientSide)
-			return;
-
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		boolean carryingEntity = carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER);
+
+		if (level.isClientSide) {
+			if (carryingEntity || PickupHandler.wouldTryPickup(player))
+				cancelInteraction(event);
+			return;
+		}
+
 		if (!carry.isCarrying()) {
 			if (PickupHandler.tryPickupEntity((ServerPlayer) player, target, (toPickup) -> {
 				EntityPickupEvent pickupEvent = new EntityPickupEvent((ServerPlayer) player, toPickup);
 				MinecraftForge.EVENT_BUS.post(pickupEvent);
 				return !pickupEvent.isCanceled();
 			})) {
-				event.setResult(Result.DENY);
-				event.setCancellationResult(InteractionResult.SUCCESS);
-				event.setCanceled(true);
-				return;
+				cancelInteraction(event);
 			}
-		} else if (carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER)) {
+		} else if (carryingEntity) {
 			PlacementHandler.tryStackEntity((ServerPlayer) player, target);
+			cancelInteraction(event);
 		}
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOW)
+	public static void onEntityRightClickAt(PlayerInteractEvent.EntityInteractSpecific event)
+	{
+		if (event.isCanceled())
+			return;
+
+		CarryOnData carry = CarryOnDataManager.getCarryData(event.getEntity());
+		if (carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER))
+		{
+			event.setCancellationResult(InteractionResult.PASS);
+			event.setCanceled(true);
+		}
+	}
+
+	private static void cancelInteraction(PlayerInteractEvent event)
+	{
+		event.setCancellationResult(InteractionResult.SUCCESS);
+		event.setCanceled(true);
 	}
 
 	@SubscribeEvent
@@ -247,7 +270,7 @@ public class CommonEvents
 	public static void playerAttack(LivingAttackEvent event)
 	{
 		if(event.getEntity() instanceof Player player)
-			CarryOnCommon.onPlayerAttacked(player);
+			CarryOnCommon.onPlayerAttacked(player, event.getSource());
 	}
 
 }

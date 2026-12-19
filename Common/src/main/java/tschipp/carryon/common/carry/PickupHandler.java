@@ -70,6 +70,12 @@ public class PickupHandler {
         return true;
     }
 
+    public static boolean wouldTryPickup(Player player)
+    {
+        CarryOnData carry = CarryOnDataManager.getCarryData(player);
+        return carry.isKeyPressed() && !carry.isCarrying() && !player.isSpectator() && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
+    }
+
     private static boolean isInDistance(ServerPlayer player, Vec3 pos, boolean isEntity)
     {
         double maxDistance = Constants.COMMON_CONFIG.settings.maxDistance;
@@ -272,6 +278,8 @@ public class PickupHandler {
         player.level().playSound(null, player.getOnPos(), SoundEvents.ARMOR_EQUIP_GENERIC, SoundSource.AMBIENT, 1.0f, 0.5f);
         CarryOnDataManager.setCarryData(player, carry);
         player.swing(InteractionHand.MAIN_HAND, true);
+        // In case the client still ran its own interaction with the entity (e.g. taking an Allay's item), undo it there
+        player.containerMenu.sendAllDataToRemote();
         return true;
     }
 

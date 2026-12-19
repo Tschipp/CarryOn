@@ -32,3 +32,15 @@
 - Interaction, marker and display entities (#659), glow item frames, Forbidden Arcanus black holes and Farmer's Delight cutting boards can no longer be picked up
 - Updated the default black- and whitelists for new configs
 - Added German, Japanese, Simplified and Traditional Chinese, Spanish (Argentina, Ecuador), Hungarian and Ukrainian translations, updated Korean and Turkish
+- Fixed Allays duplicating their item when picked up (#930)
+- Fixed tamed wolves healing to full health when placed down (#866)
+- Carried blocks now render in their actual state, e.g. unlit campfires no longer look lit (#869)
+- Fixed brewing stands and other multipart blocks being invisible when carried (#559)
+- Fixed mobs stacked on top of a player not showing up correctly for that player (#762)
+- Entities can no longer be interacted with while carrying an entity or player
+- Stairs, trapdoors and similar blocks are now placed depending on where you click, like in vanilla (#742)
+- Land claim mods like FTB Chunks or Flan can now prevent picking up entities, and on Fabric also blocks (#816)
+- Carried objects are now dropped when suffocating inside of blocks, so players can't get stuck (#966)
+- Carried blocks no longer replace blocks of mods like Chisels & Bits or LittleTiles (#688)
+- When there is no space to place a dropped carried block, it is now dropped as an item instead of replacing a block
+- Damage in creative mode no longer makes you drop what you carry

@@ -102,7 +102,7 @@ public class CarriedObjectRender
 
 		ItemStack stack = new ItemStack(state.getBlock().asItem());
 		BakedModel model = CarryRenderHelper.getRenderBlock(player);
-		CarryRenderHelper.renderBakedModel(stack, matrix, buffer, light, model);
+		CarryRenderHelper.renderBlock(state, stack, matrix, buffer, light, model);
 
 		RenderSystem.enableCull();
 		RenderSystem.disableBlend();
@@ -216,7 +216,7 @@ public class CarriedObjectRender
 
 					RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-					CarryRenderHelper.renderBakedModel(tileItem, copy, buffer, light, model);
+					CarryRenderHelper.renderBlock(state, tileItem, copy, buffer, light, model);
 
 					matrix.popPose();
 				} else if (carry.isCarrying(CarryType.ENTITY)) {

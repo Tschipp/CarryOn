@@ -3,6 +3,9 @@ package tschipp.carryon;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
@@ -138,9 +141,15 @@ public class CarryOnCommon
 		return true;
 	}
 
-	public static void onPlayerAttacked(Player player)
+	public static void onPlayerAttacked(Player player, DamageSource source)
 	{
-		if (Constants.COMMON_CONFIG.settings.dropCarriedWhenHit && !player.level().isClientSide)
+		if (player.level().isClientSide)
+			return;
+
+		if (player.isInvulnerableTo(source) || (player.getAbilities().invulnerable && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)))
+			return;
+
+		if (Constants.COMMON_CONFIG.settings.dropCarriedWhenHit || source.is(DamageTypes.IN_WALL))
 		{
 			CarryOnData carry = CarryOnDataManager.getCarryData(player);
 			if (carry.isCarrying())

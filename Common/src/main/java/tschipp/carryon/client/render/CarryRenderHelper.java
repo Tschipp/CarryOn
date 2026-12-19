@@ -4,9 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
@@ -23,6 +25,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
@@ -274,7 +280,8 @@ public class CarryRenderHelper
 	public static BlockState getRenderState(Player player)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
-		BlockState state = carry.getBlock().getBlock().defaultBlockState();
+		// only reset orientation, not all other states
+		BlockState state = withDefaultOrientation(carry.getBlock());
 		if(carry.getActiveScript().isPresent())
 		{
 			ScriptRender render = carry.getActiveScript().get().scriptRender();
@@ -293,6 +300,53 @@ public class CarryRenderHelper
 		}
 
 		return state;
+	}
+
+	private static BlockState withDefaultOrientation(BlockState state)
+	{
+		BlockState defaultState = state.getBlock().defaultBlockState();
+		for (Property<?> prop : state.getProperties())
+		{
+			Class<?> type = prop.getValueClass();
+			if (prop instanceof DirectionProperty || type == Direction.Axis.class || type == AttachFace.class || prop == BlockStateProperties.ROTATION_16)
+				state = copyProperty(defaultState, state, prop);
+		}
+		return state;
+	}
+
+	private static <T extends Comparable<T>> BlockState copyProperty(BlockState from, BlockState to, Property<T> prop)
+	{
+		return to.setValue(prop, from.getValue(prop));
+	}
+
+	public static void renderBlock(BlockState state, ItemStack stack, PoseStack matrix, MultiBufferSource buffer, int light, BakedModel model)
+	{
+		BlockRenderDispatcher blockRenderer = Minecraft.getInstance().getBlockRenderer();
+		if (model == blockRenderer.getBlockModel(state) && !hasQuads(model, null) && hasQuads(model, state))
+		{
+			try {
+				matrix.pushPose();
+				matrix.translate(-0.5, -0.5, -0.5);
+				blockRenderer.renderSingleBlock(state, matrix, buffer, light, OverlayTexture.NO_OVERLAY);
+				matrix.popPose();
+			}
+			catch (Exception e)
+			{
+			}
+		}
+		else
+			renderBakedModel(stack, matrix, buffer, light, model);
+	}
+
+	private static boolean hasQuads(BakedModel model, @Nullable BlockState state)
+	{
+		RandomSource random = RandomSource.create(42);
+		if (!model.getQuads(state, null, random).isEmpty())
+			return true;
+		for (Direction dir : Direction.values())
+			if (!model.getQuads(state, dir, random).isEmpty())
+				return true;
+		return false;
 	}
 
 	public static BakedModel getRenderBlock(Player player)
