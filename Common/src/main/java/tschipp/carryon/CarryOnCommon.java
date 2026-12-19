@@ -26,6 +26,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
@@ -115,13 +116,31 @@ public class CarryOnCommon
 	        if(carry.getActiveScript().isPresent())
 	        {
 	            String cmd = carry.getActiveScript().get().scriptEffects().commandLoop();
-	            if(!cmd.isEmpty())
-	                player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+	            CarryOnCommon.runScriptCommand(player, cmd);
 	        }
 
 		    Inventory inv = player.getInventory();
 			inv.setSelectedSlot(carry.getSelected());
 	    }
+	}
+
+	/**
+	 * Runs a script command as the given player. Does nothing if the command is empty.
+	 */
+	public static void runScriptCommand(ServerPlayer player, String cmd)
+	{
+		if (cmd == null || cmd.isEmpty())
+			return;
+
+		MinecraftServer server = player.level().getServer();
+		CommandSourceStack source = server.createCommandSourceStack();
+		if (source == null)
+		{
+			Constants.LOG.warn("Could not run Carry On script command '{}': no command source available", cmd);
+			return;
+		}
+
+		server.getCommands().performPrefixedCommand(source, "/execute as " + player.getGameProfile().name() + " run " + cmd);
 	}
 
 	/**

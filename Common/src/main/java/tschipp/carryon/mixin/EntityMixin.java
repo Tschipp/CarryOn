@@ -107,7 +107,7 @@ public abstract class EntityMixin
 		Entity thisEntity = (Entity)((Object)this);
 		pEntityToUpdate.setYBodyRot(thisEntity.getYRot());
 		float f = Mth.wrapDegrees(pEntityToUpdate.getYRot() - thisEntity.getYRot());
-		float f1 = Mth.clamp(f, -30.0F, 30.0F);
+		float f1 = Math.clamp(f, -30.0F, 30.0F);
 		pEntityToUpdate.yRotO += f1 - f;
 		pEntityToUpdate.setYRot(pEntityToUpdate.getYRot() + f1 - f);
 		pEntityToUpdate.setYHeadRot(pEntityToUpdate.getYRot());

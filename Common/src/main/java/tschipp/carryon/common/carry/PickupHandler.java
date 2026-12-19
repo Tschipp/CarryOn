@@ -174,8 +174,7 @@ public class PickupHandler {
             carry.setActiveScript(script);
 
             String cmd = script.scriptEffects().commandInit();
-            if(!cmd.isEmpty())
-                player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+            CarryOnCommon.runScriptCommand(player, cmd);
         }
 
         carry.setBlock(state, blockEntity, player, pos);
@@ -184,7 +183,7 @@ public class PickupHandler {
         level.removeBlock(pos, false);
 
         CarryOnDataManager.setCarryData(player, carry);
-        level.playSound(null, pos, state.getSoundType().getHitSound(), SoundSource.BLOCKS, 1.0f, 0.5f);
+        state.getSounds(level).hitSound().ifPresent(sound -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0f, 0.5f));
         player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         if (!player.isCreative() || Constants.COMMON_CONFIG.settings.slownessInCreative)
             player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100000000, CarryOnCommon.potionLevel(carry, player), false, false));
@@ -272,8 +271,7 @@ public class PickupHandler {
 
             if (result.isPresent()) {
                 String cmd = result.get().scriptEffects().commandInit();
-                if (!cmd.isEmpty())
-                    player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+                CarryOnCommon.runScriptCommand(player, cmd);
             }
 
             otherPlayer.startRiding(player, true, false);
@@ -297,8 +295,7 @@ public class PickupHandler {
         if(result.isPresent())
         {
             String cmd = result.get().scriptEffects().commandInit();
-            if(!cmd.isEmpty())
-                player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+            CarryOnCommon.runScriptCommand(player, cmd);
         }
 
         carry.setEntity(entity);

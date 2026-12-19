@@ -43,6 +43,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import tschipp.carryon.CarryOnCommon;
 import tschipp.carryon.Constants;
 import tschipp.carryon.common.carry.CarryOnData.CarryType;
 import tschipp.carryon.common.config.ListHandler;
@@ -100,8 +101,7 @@ public class PlacementHandler
 		if (carry.getActiveScript().isPresent()) {
 			ScriptEffects effects = carry.getActiveScript().get().scriptEffects();
 			String cmd = effects.commandPlace();
-			if (!cmd.isEmpty())
-				player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+			CarryOnCommon.runScriptCommand(player, cmd);
 		}
 
 		level.setBlockAndUpdate(pos, state);
@@ -113,8 +113,11 @@ public class PlacementHandler
 		level.updateNeighborsAt(pos.relative(Direction.DOWN), level.getBlockState(pos.relative(Direction.DOWN)).getBlock());
 		carry.clear();
 		CarryOnDataManager.setCarryData(player, carry);
-		player.playSound(state.getSoundType().getPlaceSound(), 1.0f, 0.5f);
-		level.playSound(null, pos, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0f, 0.5f);
+		BlockPos placedPos = pos;
+		state.getSounds(level).placeSound().ifPresent(sound -> {
+			player.playSound(sound.value(), 1.0f, 0.5f);
+			level.playSound(null, placedPos, sound, SoundSource.BLOCKS, 1.0f, 0.5f);
+		});
 		player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 		player.removeEffect(MobEffects.SLOWNESS);
 		return true;
@@ -200,8 +203,7 @@ public class PlacementHandler
 		if (carry.getActiveScript().isPresent()) {
 			ScriptEffects effects = carry.getActiveScript().get().scriptEffects();
 			String cmd = effects.commandPlace();
-			if (!cmd.isEmpty())
-				player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+			CarryOnCommon.runScriptCommand(player, cmd);
 		}
 
 		level.addFreshEntity(entity);
@@ -271,8 +273,7 @@ public class PlacementHandler
 					if (carry.getActiveScript().isPresent()) {
 						ScriptEffects effects = carry.getActiveScript().get().scriptEffects();
 						String cmd = effects.commandPlace();
-						if (!cmd.isEmpty())
-							player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+						CarryOnCommon.runScriptCommand(player, cmd);
 					}
 
 					player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);

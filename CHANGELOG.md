@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.13.0] - 2026-12-13
+
+- Updated to Minecraft 26.4
+
 ## [2.12.2] - 2026-11-09
 
 - Actually fixed compatibility with Neoforge >= 26.3.0.37-beta (Thanks to [lunan0va](https://github.com/lunan0va) for the PR!)
