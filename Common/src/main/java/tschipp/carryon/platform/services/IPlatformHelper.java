@@ -26,6 +26,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.config.BuiltConfig;
@@ -56,6 +58,14 @@ public interface IPlatformHelper {
      * @return True if in a development environment, false otherwise.
      */
     boolean isDevelopmentEnvironment();
+
+    /**
+     * Returns the entity that a part of a multipart entity belongs to, or the entity itself if it is not a part.
+     */
+    default Entity getMultipartParentOrSelf(Entity entity)
+    {
+        return entity instanceof EnderDragonPart part ? part.parentMob : entity;
+    }
 
     void registerConfig(BuiltConfig cfg);
 

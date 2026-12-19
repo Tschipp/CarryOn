@@ -6,6 +6,7 @@
 - Fixed blocks like stairs ignoring where you clicked when being placed (#742)
 - Script commands no longer spam command feedback into operators' chat (#895)
 - Fixed the carrier staying stuck in the carrying state after a carried player dismounted
+- Fixed picking up a part of a multipart mob duplicating the mob (thanks to #1016)
 
 ## [2.12.2] - 2026-11-09
 

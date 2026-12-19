@@ -197,6 +197,8 @@ public class PickupHandler {
         if(!isEntityInDistance(player, entity))
             return false;
 
+        entity = Services.PLATFORM.getMultipartParentOrSelf(entity);
+
         if(!canCarryGeneral(player))
             return false;
 
