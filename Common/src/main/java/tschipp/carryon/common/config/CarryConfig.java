@@ -298,6 +298,7 @@ public class CarryConfig
 					"modern_industrialization:*_fluid_pipe",
 					"yigd:*", "domum_ornamentum:*", "connectiblechains:*",
 					"cobblemon:*", "snowrealmagic:*", "forbidden_arcanus:black_hole", "domum_ornamentum:*", "sgjourney:*", "copycats:*", "expandedstorage:*", "replication:*", "coloreditemframes:*",
+					"simulated:*", "aeronautics:*", "aeronautics_bundled:*", "offroad:*", "sable:*", "universal_graves:*", "reliable_backpacks:backpack",
 			};
 
 			@Property(

@@ -174,8 +174,7 @@ public class PickupHandler {
             carry.setActiveScript(script);
 
             String cmd = script.scriptEffects().commandInit();
-            if(!cmd.isEmpty())
-                player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+            CarryOnCommon.runScriptCommand(player, cmd);
         }
 
         carry.setBlock(state, blockEntity, player, pos);
@@ -272,8 +271,7 @@ public class PickupHandler {
 
             if (result.isPresent()) {
                 String cmd = result.get().scriptEffects().commandInit();
-                if (!cmd.isEmpty())
-                    player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+                CarryOnCommon.runScriptCommand(player, cmd);
             }
 
             otherPlayer.startRiding(player, true, false);
@@ -297,8 +295,7 @@ public class PickupHandler {
         if(result.isPresent())
         {
             String cmd = result.get().scriptEffects().commandInit();
-            if(!cmd.isEmpty())
-                player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+            CarryOnCommon.runScriptCommand(player, cmd);
         }
 
         carry.setEntity(entity);

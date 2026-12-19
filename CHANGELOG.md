@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.3] - 2026-12-19
+
+- Create Aeronautics/Simulated, Offroad, Sable, Universal Graves and Reliable Backpacks blocks are blacklisted for carrying by default (#1019, #982, #1005, #1007)
+- Fixed blocks like stairs ignoring where you clicked when being placed (#742)
+- Script commands no longer spam command feedback into operators' chat (#895)
+- Fixed the carrier staying stuck in the carrying state after a carried player dismounted
+
 ## [2.12.2] - 2026-11-09
 
 - Actually fixed compatibility with Neoforge >= 26.3.0.37-beta (Thanks to [lunan0va](https://github.com/lunan0va) for the PR!)

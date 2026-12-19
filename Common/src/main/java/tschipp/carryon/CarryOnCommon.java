@@ -26,6 +26,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
@@ -115,13 +116,25 @@ public class CarryOnCommon
 	        if(carry.getActiveScript().isPresent())
 	        {
 	            String cmd = carry.getActiveScript().get().scriptEffects().commandLoop();
-	            if(!cmd.isEmpty())
-	                player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+	            CarryOnCommon.runScriptCommand(player, cmd);
 	        }
 
 		    Inventory inv = player.getInventory();
 			inv.setSelectedSlot(carry.getSelected());
 	    }
+	}
+
+	/**
+	 * Runs a script command as the given player. Does nothing if the command is empty.
+	 * Command feedback is suppressed, so operators don't see every script command in chat.
+	 */
+	public static void runScriptCommand(ServerPlayer player, String cmd)
+	{
+		if (cmd.isEmpty())
+			return;
+
+		MinecraftServer server = player.level().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
 	}
 
 	/**

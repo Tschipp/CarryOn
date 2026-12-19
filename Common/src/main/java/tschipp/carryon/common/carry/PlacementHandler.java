@@ -43,6 +43,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import tschipp.carryon.CarryOnCommon;
 import tschipp.carryon.Constants;
 import tschipp.carryon.common.carry.CarryOnData.CarryType;
 import tschipp.carryon.common.config.ListHandler;
@@ -60,7 +61,7 @@ import java.util.function.BiFunction;
 public class PlacementHandler
 {
 
-	public static boolean tryPlaceBlock(ServerPlayer player, BlockPos pos, Direction facing, @Nullable BiFunction<BlockPos, BlockState, Boolean> placementCallback)
+	public static boolean tryPlaceBlock(ServerPlayer player, BlockPos pos, Direction facing, Vec3 clickLocation, @Nullable BiFunction<BlockPos, BlockState, Boolean> placementCallback)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
 		if (!carry.isCarrying(CarryOnData.CarryType.BLOCK))
@@ -72,12 +73,12 @@ public class PlacementHandler
 		Level level = player.level();
 		BlockState state = carry.getBlock();
 
-		BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(player.position(), facing, pos));
+		BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(clickLocation, facing, pos));
 
 		if (!level.getBlockState(pos).canBeReplaced(context))
 			pos = pos.relative(facing);
 
-		context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(player.position(), facing, pos));
+		context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(clickLocation, facing, pos));
 
 		BlockEntity blockEntity = carry.getBlockEntity(pos, level.registryAccess());
 
@@ -100,8 +101,7 @@ public class PlacementHandler
 		if (carry.getActiveScript().isPresent()) {
 			ScriptEffects effects = carry.getActiveScript().get().scriptEffects();
 			String cmd = effects.commandPlace();
-			if (!cmd.isEmpty())
-				player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+			CarryOnCommon.runScriptCommand(player, cmd);
 		}
 
 		level.setBlockAndUpdate(pos, state);
@@ -200,8 +200,7 @@ public class PlacementHandler
 		if (carry.getActiveScript().isPresent()) {
 			ScriptEffects effects = carry.getActiveScript().get().scriptEffects();
 			String cmd = effects.commandPlace();
-			if (!cmd.isEmpty())
-				player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+			CarryOnCommon.runScriptCommand(player, cmd);
 		}
 
 		level.addFreshEntity(entity);
@@ -271,8 +270,7 @@ public class PlacementHandler
 					if (carry.getActiveScript().isPresent()) {
 						ScriptEffects effects = carry.getActiveScript().get().scriptEffects();
 						String cmd = effects.commandPlace();
-						if (!cmd.isEmpty())
-							player.level().getServer().getCommands().performPrefixedCommand(player.level().getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().name() + " run " + cmd);
+						CarryOnCommon.runScriptCommand(player, cmd);
 					}
 
 					player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
