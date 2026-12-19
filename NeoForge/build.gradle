@@ -1,12 +1,13 @@
 plugins {
     id 'idea'
     id 'maven-publish'
+    id 'multiloader-publish'
     id 'net.neoforged.gradle.userdev' version '7.0.160'
     id 'java-library'
 }
 
 
-if (System.getenv('BUILD_NUMBER') != null) {
+if (System.getenv('BUILD_NUMBER') != null && System.getenv('TAG_NAME') == null) {
     version += "." + System.getenv('BUILD_NUMBER')
 }
 

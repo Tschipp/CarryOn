@@ -294,7 +294,8 @@ public class CarryConfig
 					"yigd:*", "domum_ornamentum:*", "connectiblechains:*",
 					"cobblemon:*", "snowrealmagic:*", "forbidden_arcanus:black_hole", "domum_ornamentum:*", "sgjourney:*", "copycats:*", "expandedstorage:*", "replication:*",
 					"snowrealmagic:*",
-					"coloreditemframes:*", "replication:*"
+					"coloreditemframes:*", "replication:*",
+					"simulated:*", "aeronautics:*", "aeronautics_bundled:*", "offroad:*", "sable:*", "universal_graves:*", "reliable_backpacks:backpack",
 			};
 
 			@Property(

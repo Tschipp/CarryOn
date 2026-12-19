@@ -1,0 +1,13 @@
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+repositories {
+    gradlePluginPortal()
+}
+
+dependencies {
+    implementation 'com.modrinth.minotaur:com.modrinth.minotaur.gradle.plugin:2.9.0'
+    // Pinned: CurseForgeGradle 1.2.30+ requires Java 25, this branch builds with Java 21.
+    implementation 'net.darkhax.curseforgegradle:net.darkhax.curseforgegradle.gradle.plugin:1.1.28'
+}

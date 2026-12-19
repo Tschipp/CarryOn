@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'maven-publish'
+    id 'multiloader-publish'
     id 'idea'
     id 'fabric-loom' version '1.7-SNAPSHOT'
 }
@@ -16,7 +17,7 @@ if (project.hasProperty('secretFile')) {
 }
 */
 
-if (System.getenv('BUILD_NUMBER') != null) {
+if (System.getenv('BUILD_NUMBER') != null && System.getenv('TAG_NAME') == null) {
     version += "." + System.getenv('BUILD_NUMBER')
 }
 
