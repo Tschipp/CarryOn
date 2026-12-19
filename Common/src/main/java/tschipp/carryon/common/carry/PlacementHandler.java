@@ -224,11 +224,6 @@ public class PlacementHandler
 		if (!carry.isCarrying(CarryType.ENTITY) && !carry.isCarrying(CarryType.PLAYER))
 			return;
 
-		Entity target = MultipartEntityResolver.resolve(entityClicked, Constants.COMMON_CONFIG.settings.pickupMultipartParent, Services.PLATFORM::getMultipartParent);
-		if (target == null || (target != entityClicked && (target.isRemoved() || !PickupHandler.isEntityInDistance(player, target))))
-			return;
-		entityClicked = target;
-
 		Level level = player.level();
 		Entity entityHeld;
 		if (carry.isCarrying(CarryType.ENTITY))
@@ -241,6 +236,7 @@ public class PlacementHandler
 
 		double sizeHeldEntity = SizeHelper.getEntityHeight(entityHeld) * SizeHelper.getEntityWidth(entityHeld);
 		double distance = entityClicked.blockPosition().distSqr(player.blockPosition());
+		entityClicked = Services.PLATFORM.getMultipartParentOrSelf(entityClicked);
 		Entity lowestEntity = entityClicked.getRootVehicle();
 		int numPassengers = getPassengerCount(lowestEntity);
 		if (numPassengers < Constants.COMMON_CONFIG.settings.maxEntityStackLimit - 1) {

@@ -68,10 +68,8 @@ public class ForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
-    public Entity getMultipartParent(Entity entity) {
-        if (!(entity instanceof PartEntity<?> part)) return IPlatformHelper.super.getMultipartParent(entity);
-        Entity parent = part.getParent();
-        return parent == entity ? null : parent;
+    public Entity getMultipartParentOrSelf(Entity entity) {
+        return entity instanceof PartEntity<?> part ? part.getParent() : entity;
     }
 
     @Override

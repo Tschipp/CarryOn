@@ -59,7 +59,11 @@ public interface IPlatformHelper {
      */
     boolean isDevelopmentEnvironment();
 
-    default Entity getMultipartParent(Entity entity) {
+    /**
+     * Returns the entity that a part of a multipart entity belongs to, or the entity itself if it is not a part.
+     */
+    default Entity getMultipartParentOrSelf(Entity entity)
+    {
         return entity instanceof EnderDragonPart part ? part.parentMob : entity;
     }
 

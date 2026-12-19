@@ -29,9 +29,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -69,10 +69,8 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
-    public Entity getMultipartParent(Entity entity) {
-        if (!(entity instanceof PartEntity<?> part)) return IPlatformHelper.super.getMultipartParent(entity);
-        Entity parent = part.getParent();
-        return parent == entity ? null : parent;
+    public Entity getMultipartParentOrSelf(Entity entity) {
+        return entity instanceof PartEntity<?> part ? part.getParent() : entity;
     }
 
     @Override
