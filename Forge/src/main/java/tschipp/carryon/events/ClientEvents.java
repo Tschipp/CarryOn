@@ -26,6 +26,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent.ClientTickEvent;
@@ -37,6 +38,7 @@ import tschipp.carryon.client.render.CarriedObjectRender;
 import tschipp.carryon.client.render.CarryRenderHelper;
 import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.common.carry.CarryOnDataManager;
+import tschipp.carryon.config.ConfigLoader;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE, modid = Constants.MOD_ID, value = Dist.CLIENT)
 public class ClientEvents {
@@ -71,6 +73,13 @@ public class ClientEvents {
             }
         }
     }
+
+	@SubscribeEvent
+	public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event)
+	{
+		if (!Minecraft.getInstance().isLocalServer())
+			ConfigLoader.onConfigLoaded(event.getPlayer().registryAccess());
+	}
 
 	@SubscribeEvent
 	public static void onClientTick(ClientTickEvent.Post event)

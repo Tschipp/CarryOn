@@ -23,6 +23,7 @@ package tschipp.carryon.events;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -46,6 +47,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.BlockEvent.BreakEvent;
 import net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -96,7 +98,8 @@ public class CommonEvents
 				PlacementHandler.tryPlaceEntity((ServerPlayer) player, pos, event.getFace(), (pPos, toPlace) -> {
 					if (toPlace instanceof Mob mob) {
 						FinalizeSpawn checkSpawn = new FinalizeSpawn(mob, (ServerLevelAccessor) level, pPos.x, pPos.y, pPos.z, ((ServerLevelAccessor) level).getCurrentDifficultyAt(new BlockPos((int) pPos.x, (int) pPos.y, (int) pPos.z)), EntitySpawnReason.EVENT, null, null, null);
-						return !FinalizeSpawn.BUS.post(checkSpawn);
+						FinalizeSpawn.BUS.post(checkSpawn);
+						return !checkSpawn.isSpawnCancelled();
 					}
 					return true;
 				});
@@ -113,30 +116,30 @@ public class CommonEvents
 		return false;
 	}
 
-	@SubscribeEvent(priority = Priority.HIGH)
+	// Low priority, so that land claim mods can cancel it first
+	@SubscribeEvent(priority = Priority.LOW)
 	public static boolean onEntityRightClick(PlayerInteractEvent.EntityInteractSpecific event)
 	{
 		Player player = event.getEntity();
-		Level level = event.getLevel();
 		Entity target = event.getTarget();
 
-		if (level.isClientSide())
-			return false;
-
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
-		if (!carry.isCarrying()) {
-			if (PickupHandler.tryPickupEntity((ServerPlayer) player, target, (toPickup) -> {
-				EntityPickupEvent pickupEvent = new EntityPickupEvent((ServerPlayer) player, toPickup);
-				return !EntityPickupEvent.BUS.post(pickupEvent);
-			})) {
-				event.setCancellationResult(InteractionResult.SUCCESS);
-				return true;
+		boolean cancel = carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER);
+
+		if (!event.getLevel().isClientSide()) {
+			if (cancel) {
+				PlacementHandler.tryStackEntity((ServerPlayer) player, target);
+			} else if (!carry.isCarrying()) {
+				cancel = PickupHandler.tryPickupEntity((ServerPlayer) player, target, (toPickup) -> {
+					EntityPickupEvent pickupEvent = new EntityPickupEvent((ServerPlayer) player, toPickup);
+					return !EntityPickupEvent.BUS.post(pickupEvent);
+				});
 			}
-		} else if (carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER)) {
-			PlacementHandler.tryStackEntity((ServerPlayer) player, target);
 		}
 
-		return false;
+		if (cancel)
+			event.setCancellationResult(InteractionResult.SUCCESS);
+		return cancel;
 	}
 
 	@SubscribeEvent
@@ -156,6 +159,7 @@ public class CommonEvents
 	{
 		ServerPlayer player = event.getPlayer();
 		if (player == null) {
+			ConfigLoader.onConfigLoaded(event.getPlayerList().getServer().registryAccess());
 			for (ServerPlayer p : event.getPlayerList().getPlayers())
 				ScriptReloadListener.syncScriptsWithClient(p);
 		} else
@@ -163,9 +167,9 @@ public class CommonEvents
 	}
 
 	@SubscribeEvent
-	public static void onTagsUpdate(TagsUpdatedEvent event)
+	public static void onServerAboutToStart(ServerAboutToStartEvent event)
 	{
-		ConfigLoader.onConfigLoaded(event.getRegistryAccess());
+		ConfigLoader.onConfigLoaded(event.getServer().registryAccess());
 	}
 
 	@SubscribeEvent
@@ -212,14 +216,15 @@ public class CommonEvents
 	@SubscribeEvent
 	public static void playerAttack(LivingAttackEvent event)
 	{
-		if(event.getEntity() instanceof Player player)
-			CarryOnCommon.onPlayerAttacked(player);
+		// This is fired before creative mode prevents the damage
+		if(event.getEntity() instanceof Player player && (!player.getAbilities().invulnerable || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)))
+			CarryOnCommon.onPlayerAttacked(player, event.getSource());
 	}
 
 	@SubscribeEvent
 	public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
 		if(event.getEntity() instanceof ServerPlayer player)
-			CarryOnCommon.onRiderDisconnected(player);
+			CarryOnCommon.onPlayerDisconnected(player);
 	}
 
 	@SubscribeEvent
@@ -232,7 +237,7 @@ public class CommonEvents
 	@SubscribeEvent
 	public static void onStartTracking(PlayerEvent.StartTracking event) {
 		if(event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer target) {
-			Services.PLATFORM.sendPacketToPlayer(Constants.PACKET_ID_SYNC_CARRY_ON_DATA, new ClientboundSyncCarryDataPacket(sp.getId(), CarryOnDataManager.getCarryData(sp)), target);
+			Services.PLATFORM.sendPacketToPlayer(Constants.PACKET_ID_SYNC_CARRY_ON_DATA, new ClientboundSyncCarryDataPacket(target.getId(), CarryOnDataManager.getCarryData(target)), sp);
 		}
 	}
 

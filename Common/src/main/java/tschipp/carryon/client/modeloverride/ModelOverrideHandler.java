@@ -33,16 +33,18 @@ import java.util.Optional;
 
 public class ModelOverrideHandler
 {
-	private static List<ModelOverride> OVERRIDES = new ArrayList<>();
+	private static volatile List<ModelOverride> OVERRIDES = new ArrayList<>();
 
 	public static void initModelOverrides(HolderLookup.Provider provider)
 	{
-		OVERRIDES.clear();
+		List<ModelOverride> overrides = new ArrayList<>();
 
 		for(String ov : Constants.CLIENT_CONFIG.modelOverrides)
 		{
-			addFromString(ov, provider);
+			addFromString(ov, provider, overrides);
 		}
+
+		OVERRIDES = overrides;
 	}
 
 	public static Optional<ModelOverride> getModelOverride(BlockState state, @Nullable CompoundTag tag)
@@ -55,13 +57,13 @@ public class ModelOverrideHandler
 		return Optional.empty();
 	}
 
-	public static void addFromString(String str, HolderLookup.Provider provider)
+	private static void addFromString(String str, HolderLookup.Provider provider, List<ModelOverride> overrides)
 	{
 		DataResult<ModelOverride> res = ModelOverride.of(str, provider);
 		if(res.result().isPresent())
 		{
 			ModelOverride override = res.result().get();
-			OVERRIDES.add(override);
+			overrides.add(override);
 		}
 		else
 		{

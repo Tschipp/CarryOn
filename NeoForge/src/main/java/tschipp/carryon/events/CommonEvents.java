@@ -41,6 +41,7 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -115,32 +116,34 @@ public class CommonEvents
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.HIGH)
+	// Low priority, so that land claim mods can cancel it first
+	@SubscribeEvent(priority = EventPriority.LOW)
 	public static void onEntityRightClick(PlayerInteractEvent.EntityInteract event)
 	{
 		if (event.isCanceled())
 			return;
 
 		Player player = event.getEntity();
-		Level level = event.getLevel();
 		Entity target = event.getTarget();
 
-		if (level.isClientSide())
-			return;
-
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
-		if (!carry.isCarrying()) {
-			if (PickupHandler.tryPickupEntity((ServerPlayer) player, target, (toPickup) -> {
-				EntityPickupEvent pickupEvent = new EntityPickupEvent((ServerPlayer) player, toPickup);
-				NeoForge.EVENT_BUS.post(pickupEvent);
-				return !pickupEvent.isCanceled();
-			})) {
-				event.setCancellationResult(InteractionResult.SUCCESS);
-				event.setCanceled(true);
-				return;
+		boolean cancel = carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER);
+
+		if (!event.getLevel().isClientSide()) {
+			if (cancel) {
+				PlacementHandler.tryStackEntity((ServerPlayer) player, target);
+			} else if (!carry.isCarrying()) {
+				cancel = PickupHandler.tryPickupEntity((ServerPlayer) player, target, (toPickup) -> {
+					EntityPickupEvent pickupEvent = new EntityPickupEvent((ServerPlayer) player, toPickup);
+					NeoForge.EVENT_BUS.post(pickupEvent);
+					return !pickupEvent.isCanceled();
+				});
 			}
-		} else if (carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER)) {
-			PlacementHandler.tryStackEntity((ServerPlayer) player, target);
+		}
+
+		if (cancel) {
+			event.setCancellationResult(InteractionResult.SUCCESS);
+			event.setCanceled(true);
 		}
 	}
 
@@ -210,16 +213,16 @@ public class CommonEvents
 	}
 
 	@SubscribeEvent
-	public static void playerAttack(AttackEntityEvent event)
+	public static void playerAttack(LivingIncomingDamageEvent event)
 	{
 		if(event.getEntity() instanceof Player player)
-			CarryOnCommon.onPlayerAttacked(player);
+			CarryOnCommon.onPlayerAttacked(player, event.getSource());
 	}
 
 	@SubscribeEvent
 	public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
 		if(event.getEntity() instanceof ServerPlayer player)
-			CarryOnCommon.onRiderDisconnected(player);
+			CarryOnCommon.onPlayerDisconnected(player);
 	}
 
 	@SubscribeEvent
