@@ -262,7 +262,7 @@ public class CarryConfig
 					"#c:relocation_not_supported",
 					"minecraft:end_gateway", "minecraft:tall_grass", "minecraft:large_fern", "minecraft:peony",
 					"minecraft:rose_bush", "minecraft:lilac", "minecraft:sunflower", "minecraft:*_bed",
-					"minecraft:*_door", "minecraft:big_dripleaf_stem", "minecraft:waterlily", "minecraft:cake",
+					"minecraft:*_door", "minecraft:big_dripleaf_stem", "minecraft:lily_pad", "minecraft:cake",
 					"minecraft:nether_portal", "minecraft:tall_seagrass", "animania:block_trough",
 					"animania:block_invisiblock", "colossalchests:*", "ic2:*", "bigreactors:*", "forestry:*",
 					"tconstruct:*", "rustic:*", "botania:*", "astralsorcery:*", "quark:colored_bed_*",
@@ -298,7 +298,7 @@ public class CarryConfig
 					"modern_industrialization:*_fluid_pipe",
 					"yigd:*", "domum_ornamentum:*", "connectiblechains:*",
 					"cobblemon:*", "snowrealmagic:*", "forbidden_arcanus:black_hole", "domum_ornamentum:*", "sgjourney:*", "copycats:*", "expandedstorage:*", "replication:*", "coloreditemframes:*",
-					"simulated:*", "aeronautics:*", "aeronautics_bundled:*", "offroad:*", "sable:*", "universal_graves:*", "reliable_backpacks:backpack",
+					"simulated:*", "aeronautics:*", "aeronautics_bundled:*", "offroad:*", "sable:*", "universal_graves:*", "reliable_backpacks:backpack", "quarryplus:*", "fastpaintings:*",
 			};
 
 			@Property(
@@ -308,8 +308,8 @@ public class CarryConfig
 			)
 			public String[] forbiddenEntities = {
 					"#c:capturing_not_supported", "#c:teleporting_not_supported",
-					"minecraft:end_crystal", "minecraft:ender_dragon", "minecraft:ghast", "minecraft:fireball", "minecraft:small_fireball", "minecraft:whither_skull",
-					"minecraft:shulker", "minecraft:leash_knot", "minecraft:armor_stand", "minecraft:whither_skull_dangerous", "minecraft:dragon_fireball",
+					"minecraft:end_crystal", "minecraft:ender_dragon", "minecraft:ghast", "minecraft:fireball", "minecraft:small_fireball", "minecraft:wither_skull",
+					"minecraft:shulker", "minecraft:leash_knot", "minecraft:armor_stand", "minecraft:dragon_fireball",
 					"minecraft:item_frame", "minecraft:painting", "minecraft:shulker_bullet", "minecraft:evoker_fangs", "minecraft:glow_item_frame", "minecraft:tnt", "minecraft:trident", "minecraft:arrow", "minecraft:spectral_arrow",
 					"minecraft:interaction", "minecraft:marker", "minecraft:block_display", "minecraft:item_display", "minecraft:text_display", "minecraft:cushion",
 					"animania:hamster", "animania:ferret*", "animania:hedgehog*", "animania:cart",

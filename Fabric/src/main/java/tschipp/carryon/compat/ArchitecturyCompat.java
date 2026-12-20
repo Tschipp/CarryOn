@@ -21,6 +21,7 @@
 package tschipp.carryon.compat;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -36,6 +37,8 @@ public class ArchitecturyCompat {
 
     private static Object INVOKER_INSTANCE;
     private static Method PLACE_BLOCK;
+    private static Object BREAK_INVOKER_INSTANCE;
+    private static Method BREAK_BLOCK;
     private static Method IS_FALSE;
 
     @SuppressWarnings("unchecked")
@@ -47,6 +50,9 @@ public class ArchitecturyCompat {
             INVOKER_INSTANCE = invoker.invoke(PLACE.get(BlockEvent));
             Class PlaceClass = Class.forName("dev.architectury.event.events.common.BlockEvent$Place");
             PLACE_BLOCK = PlaceClass.getMethod("placeBlock", Level.class, BlockPos.class, BlockState.class, Entity.class);
+            BREAK_INVOKER_INSTANCE = invoker.invoke(BlockEvent.getField("BREAK").get(null));
+            Class BreakClass = Class.forName("dev.architectury.event.events.common.BlockEvent$Break");
+            BREAK_BLOCK = BreakClass.getMethod("breakBlock", Level.class, BlockPos.class, BlockState.class, ServerPlayer.class);
             Class EventResult = Class.forName("dev.architectury.event.EventResult");
             IS_FALSE = EventResult.getMethod("isFalse");
 
@@ -76,6 +82,28 @@ public class ArchitecturyCompat {
             } catch (InvocationTargetException e) {
                 throw new RuntimeException(e);
             } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Mods using Architectury (e.g. FTB Chunks) protect blocks with its break event, which Fabric's break event doesn't fire.
+     */
+    public static boolean sendBreakEvent(Level level, BlockPos pos, BlockState state, ServerPlayer player) {
+        if(!active())
+            return true;
+
+        if(BREAK_INVOKER_INSTANCE == null || BREAK_BLOCK == null)
+            setup();
+
+        if(BREAK_INVOKER_INSTANCE != null && BREAK_BLOCK != null && IS_FALSE != null) {
+            try {
+                Object eventResult = BREAK_BLOCK.invoke(BREAK_INVOKER_INSTANCE, level, pos, state, player);
+                return !(boolean) IS_FALSE.invoke(eventResult);
+            } catch (InvocationTargetException | IllegalAccessException e) {
                 throw new RuntimeException(e);
             }
         }
