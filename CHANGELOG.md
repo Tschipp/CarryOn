@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.1.5] - Unreleased
+## [2.1.5] - 2026-12-20
 
 **Client and server must both be updated. The Fabric version now requires Fabric API 0.92.0 or newer.**
 
