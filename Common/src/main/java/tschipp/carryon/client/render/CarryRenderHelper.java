@@ -24,10 +24,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -36,10 +39,16 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
@@ -53,10 +62,29 @@ import tschipp.carryon.common.scripting.CarryOnScript;
 import tschipp.carryon.common.scripting.CarryOnScript.ScriptRender;
 import tschipp.carryon.utils.SizeHelper;
 
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 public class CarryRenderHelper
 {
+	private record CachedRenderEntity(@Nullable CompoundTag nbt, Optional<CarryOnScript> script, Level level, Entity entity) {}
+	private static final Map<UUID, CachedRenderEntity> RENDER_ENTITY_CACHE = new HashMap<>();
+
+	public static void clearRenderEntity(Player player)
+	{
+		RENDER_ENTITY_CACHE.remove(player.getUUID());
+	}
+
+	public static void cleanRenderEntityCache(Level level)
+	{
+		RENDER_ENTITY_CACHE.values().removeIf(cached -> cached.level() != level);
+		RENDER_ENTITY_CACHE.keySet().removeIf(uuid -> level.getPlayerByUUID(uuid) == null);
+	}
+
 	public static Vec3 getExactPos(Entity entity, float partialticks)
 	{
 		return new Vec3(entity.xOld + (entity.getX() - entity.xOld) * partialticks, entity.yOld + (entity.getY() - entity.yOld) * partialticks, entity.zOld + (entity.getZ() - entity.zOld) * partialticks);
@@ -275,7 +303,7 @@ public class CarryRenderHelper
 	public static BlockState getRenderState(Player player)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
-		BlockState state = carry.getBlock().getBlock().defaultBlockState();
+		BlockState state = withDefaultOrientation(carry.getBlock());
 		if(carry.getActiveScript().isPresent())
 		{
 			ScriptRender render = carry.getActiveScript().get().scriptRender();
@@ -294,6 +322,53 @@ public class CarryRenderHelper
 		}
 
 		return state;
+	}
+
+	private static BlockState withDefaultOrientation(BlockState state)
+	{
+		BlockState defaultState = state.getBlock().defaultBlockState();
+		for (Property<?> prop : state.getProperties())
+		{
+			Class<?> type = prop.getValueClass();
+			if (prop instanceof DirectionProperty || type == Direction.Axis.class || type == AttachFace.class || prop == BlockStateProperties.ROTATION_16)
+				state = copyProperty(defaultState, state, prop);
+		}
+		return state;
+	}
+
+	private static <T extends Comparable<T>> BlockState copyProperty(BlockState from, BlockState to, Property<T> prop)
+	{
+		return to.setValue(prop, from.getValue(prop));
+	}
+
+	public static void renderBlock(BlockState state, ItemStack stack, PoseStack matrix, MultiBufferSource buffer, int light, BakedModel model)
+	{
+		BlockRenderDispatcher blockRenderer = Minecraft.getInstance().getBlockRenderer();
+		if (model == blockRenderer.getBlockModel(state) && !hasQuads(model, null) && hasQuads(model, state))
+		{
+			matrix.pushPose();
+			matrix.translate(-0.5, -0.5, -0.5);
+			try {
+				blockRenderer.renderSingleBlock(state, matrix, buffer, light, OverlayTexture.NO_OVERLAY);
+			}
+			catch (Exception e)
+			{
+			}
+			matrix.popPose();
+		}
+		else
+			renderBakedModel(stack, matrix, buffer, light, model);
+	}
+
+	private static boolean hasQuads(BakedModel model, @Nullable BlockState state)
+	{
+		RandomSource random = RandomSource.create(42);
+		if (!model.getQuads(state, null, random).isEmpty())
+			return true;
+		for (Direction dir : Direction.values())
+			if (!model.getQuads(state, dir, random).isEmpty())
+				return true;
+		return false;
 	}
 
 	public static BakedModel getRenderBlock(Player player)
@@ -322,11 +397,18 @@ public class CarryRenderHelper
 	public static Entity getRenderEntity(Player player)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		CompoundTag nbt = carry.getContentNbt();
+		Optional<CarryOnScript> activeScript = carry.getActiveScript();
+
+		CachedRenderEntity cached = RENDER_ENTITY_CACHE.get(player.getUUID());
+		if(cached != null && cached.level() == player.level() && Objects.equals(cached.nbt(), nbt) && cached.script().equals(activeScript))
+			return cached.entity();
+
 		Entity entity = carry.getEntity(player.level());
 
-		if(carry.getActiveScript().isPresent())
+		if(activeScript.isPresent())
 		{
-			CarryOnScript script = carry.getActiveScript().get();
+			CarryOnScript script = activeScript.get();
 			ScriptRender render = script.scriptRender();
 			if(render.renderNameEntity().isPresent())
 				entity = BuiltInRegistries.ENTITY_TYPE.get(render.renderNameEntity().get()).create(player.level());
@@ -335,6 +417,8 @@ public class CarryRenderHelper
 				entity.load(render.renderNBT().get());
 		}
 
+		entity.setId(-1);
+		RENDER_ENTITY_CACHE.put(player.getUUID(), new CachedRenderEntity(nbt, activeScript, player.level(), entity));
 		return entity;
 	}
 
@@ -420,7 +504,7 @@ public class CarryRenderHelper
 
 	public static boolean isChest(Block block)
 	{
-		return block == Blocks.CHEST || block == Blocks.ENDER_CHEST || block == Blocks.TRAPPED_CHEST;
+		return block == Blocks.ENDER_CHEST || block instanceof ChestBlock;
 	}
 
 }

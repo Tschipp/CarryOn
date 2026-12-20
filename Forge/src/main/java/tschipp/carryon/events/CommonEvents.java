@@ -47,7 +47,6 @@ import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.BlockEvent.BreakEvent;
 import net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent;
 import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.Event.Result;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -102,9 +101,9 @@ public class CommonEvents
 			} else {
 				PlacementHandler.tryPlaceEntity((ServerPlayer) player, pos, event.getFace(), (pPos, toPlace) -> {
 					if (toPlace instanceof Mob mob) {
-						FinalizeSpawn checkSpawn = new FinalizeSpawn(mob, (ServerLevelAccessor) level, pPos.x, pPos.y, pPos.z, level.getCurrentDifficultyAt(new BlockPos((int) pPos.x, (int) pPos.y, (int) pPos.z)), MobSpawnType.EVENT, null, null, null);
+						FinalizeSpawn checkSpawn = new FinalizeSpawn(mob, (ServerLevelAccessor) level, pPos.x, pPos.y, pPos.z, level.getCurrentDifficultyAt(BlockPos.containing(pPos)), MobSpawnType.EVENT, null, null, null);
 						MinecraftForge.EVENT_BUS.post(checkSpawn);
-						return event.getResult() != Result.DENY;
+						return !checkSpawn.isSpawnCancelled();
 					}
 					return true;
 				});
@@ -120,7 +119,8 @@ public class CommonEvents
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.HIGH)
+	// Low priority, so that land claim mods can cancel it first
+	@SubscribeEvent(priority = EventPriority.LOW)
 	public static void onEntityRightClick(PlayerInteractEvent.EntityInteract event)
 	{
 		if (event.isCanceled())
@@ -130,23 +130,44 @@ public class CommonEvents
 		Level level = event.getLevel();
 		Entity target = event.getTarget();
 
-		if (level.isClientSide)
-			return;
-
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		boolean carryingEntity = carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER);
+
+		if (level.isClientSide) {
+			if (carryingEntity)
+				cancelInteraction(event);
+			return;
+		}
+
 		if (!carry.isCarrying()) {
 			if (PickupHandler.tryPickupEntity((ServerPlayer) player, target, (toPickup) -> {
 				EntityPickupEvent pickupEvent = new EntityPickupEvent((ServerPlayer) player, toPickup);
 				MinecraftForge.EVENT_BUS.post(pickupEvent);
 				return !pickupEvent.isCanceled();
 			})) {
-				event.setCancellationResult(InteractionResult.SUCCESS);
-				event.setCanceled(true);
-				return;
+				cancelInteraction(event);
 			}
-		} else if (carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER)) {
+		} else if (carryingEntity) {
 			PlacementHandler.tryStackEntity((ServerPlayer) player, target);
+			cancelInteraction(event);
 		}
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOW)
+	public static void onEntityRightClickAt(PlayerInteractEvent.EntityInteractSpecific event)
+	{
+		CarryOnData carry = CarryOnDataManager.getCarryData(event.getEntity());
+		if (carry.isCarrying(CarryType.ENTITY) || carry.isCarrying(CarryType.PLAYER)) {
+			// PASS, so that the client still sends the normal interaction
+			event.setCancellationResult(InteractionResult.PASS);
+			event.setCanceled(true);
+		}
+	}
+
+	private static void cancelInteraction(PlayerInteractEvent.EntityInteract event)
+	{
+		event.setCancellationResult(InteractionResult.SUCCESS);
+		event.setCanceled(true);
 	}
 
 	@SubscribeEvent
@@ -226,13 +247,13 @@ public class CommonEvents
 	public static void playerAttack(LivingAttackEvent event)
 	{
 		if(event.getEntity() instanceof Player player)
-			CarryOnCommon.onPlayerAttacked(player);
+			CarryOnCommon.onPlayerAttacked(player, event.getSource());
 	}
 
 	@SubscribeEvent
 	public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
 		if(event.getEntity() instanceof ServerPlayer player)
-			CarryOnCommon.onRiderDisconnected(player);
+			CarryOnCommon.onPlayerDisconnected(player);
 	}
 
 	@SubscribeEvent
@@ -245,7 +266,7 @@ public class CommonEvents
 	@SubscribeEvent
 	public static void onStartTracking(PlayerEvent.StartTracking event) {
 		if(event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer target) {
-			Services.PLATFORM.sendPacketToPlayer(Constants.PACKET_ID_SYNC_CARRY_ON_DATA, new ClientboundSyncCarryDataPacket(sp.getId(), CarryOnDataManager.getCarryData(sp)), target);
+			Services.PLATFORM.sendPacketToPlayer(Constants.PACKET_ID_SYNC_CARRY_ON_DATA, new ClientboundSyncCarryDataPacket(target.getId(), CarryOnDataManager.getCarryData(target)), sp);
 		}
 	}
 

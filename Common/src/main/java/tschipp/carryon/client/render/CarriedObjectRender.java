@@ -49,6 +49,7 @@ import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.scripting.CarryOnScript;
 import tschipp.carryon.common.scripting.CarryOnScript.ScriptRender;
 import tschipp.carryon.platform.Services;
+import tschipp.carryon.utils.SizeHelper;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -72,6 +73,9 @@ public class CarriedObjectRender
 			return false;
 
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		if (!carry.isCarrying(CarryType.ENTITY))
+			CarryRenderHelper.clearRenderEntity(player);
+
 		try {
 			if (carry.isCarrying(CarryType.BLOCK))
 				drawFirstPersonBlock(player, buffer, matrix, light, CarryRenderHelper.getRenderState(player));
@@ -120,7 +124,7 @@ public class CarriedObjectRender
 
 		ItemStack stack = new ItemStack(state.getBlock().asItem());
 		BakedModel model = CarryRenderHelper.getRenderBlock(player);
-		CarryRenderHelper.renderBakedModel(stack, matrix, buffer, light, model);
+		CarryRenderHelper.renderBlock(state, stack, matrix, buffer, light, model);
 
 		RenderSystem.enableCull();
 		RenderSystem.disableBlend();
@@ -141,8 +145,8 @@ public class CarriedObjectRender
 			entity.yRotO = 0.0f;
 			entity.setYHeadRot(0.0f);
 
-			float height = entity.getBbHeight();
-			float width = entity.getBbWidth();
+			float height = SizeHelper.getEntityHeight(entity);
+			float width = SizeHelper.getEntityWidth(entity);
 
 			matrix.pushPose();
 			matrix.scale(0.8f, 0.8f, 0.8f);
@@ -196,11 +200,15 @@ public class CarriedObjectRender
 
 		BufferSource buffer = MultiBufferSource.immediateWithBuffers(builders, builders.get(RenderType.glint()));
 
+		CarryRenderHelper.cleanRenderEntityCache(level);
+
 		for (Player player : level.players())
 		{
 			try {
 
 				CarryOnData carry = CarryOnDataManager.getCarryData(player);
+				if (!carry.isCarrying(CarryType.ENTITY))
+					CarryRenderHelper.clearRenderEntity(player);
 
 				if (perspective == 0 && player == mc.player && !(Services.PLATFORM.isModLoaded("firstperson") || Services.PLATFORM.isModLoaded("firstpersonmod") || RealCameraCompat.isRendering()))
 					continue;
@@ -233,7 +241,7 @@ public class CarriedObjectRender
 
 					RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-					CarryRenderHelper.renderBakedModel(tileItem, copy, buffer, light, model);
+					CarryRenderHelper.renderBlock(state, tileItem, copy, buffer, light, model);
 
 					matrix.popPose();
 				} else if (carry.isCarrying(CarryType.ENTITY)) {

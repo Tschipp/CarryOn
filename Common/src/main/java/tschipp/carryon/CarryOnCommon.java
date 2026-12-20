@@ -28,6 +28,9 @@ import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -122,6 +125,12 @@ public class CarryOnCommon
 			if(player.tickCount == 1)
 				CarryOnDataManager.setCarryData(player, carry);
 
+			if(carry.isCarrying(CarryType.PLAYER) && !player.isVehicle())
+			{
+				PlacementHandler.placeCarried(player);
+				return;
+			}
+
 	        if(carry.getActiveScript().isPresent())
 	        {
 	            String cmd = carry.getActiveScript().get().scriptEffects().commandLoop();
@@ -174,9 +183,16 @@ public class CarryOnCommon
 		return true;
 	}
 
-	public static void onPlayerAttacked(Player player)
+	public static void onPlayerAttacked(Player player, DamageSource source)
 	{
-		if (Constants.COMMON_CONFIG.settings.dropCarriedWhenHit && !player.level().isClientSide)
+		if (player.level().isClientSide)
+			return;
+
+		if (player.isInvulnerableTo(source) || (player.getAbilities().invulnerable && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)))
+			return;
+
+		// Always drop when suffocating, as the player can't break free while carrying
+		if (Constants.COMMON_CONFIG.settings.dropCarriedWhenHit || source.is(DamageTypes.IN_WALL))
 		{
 			CarryOnData carry = CarryOnDataManager.getCarryData(player);
 			if (carry.isCarrying())
@@ -197,6 +213,14 @@ public class CarryOnCommon
 		}
 	}
 
+	public static void onPlayerDisconnected(ServerPlayer player)
+	{
+		onRiderDisconnected(player);
+
+		// The carried player isn't saved together with the carrier, so drop them
+		if(CarryOnDataManager.getCarryData(player).isCarrying(CarryType.PLAYER))
+			PlacementHandler.placeCarried(player);
+	}
 
 	public static int potionLevel(CarryOnData carry, Player player)
 	{

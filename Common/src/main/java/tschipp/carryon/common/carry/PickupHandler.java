@@ -265,12 +265,14 @@ public class PickupHandler {
             otherPlayer.ejectPassengers();
             otherPlayer.stopRiding();
 
+            if (!otherPlayer.startRiding(player, true))
+                return false;
+
             if (result.isPresent()) {
                 String cmd = result.get().scriptEffects().commandInit();
                 CarryOnCommon.runScriptCommand(player, cmd);
             }
 
-            otherPlayer.startRiding(player, true);
             Services.PLATFORM.sendPacketToAllPlayers(Constants.PACKET_ID_START_RIDING_OTHER, new ClientboundStartRidingOtherPlayerPacket(player.getId(), otherPlayer.getId(), true), (ServerLevel) player.level());
             carry.setCarryingPlayer();
             player.swing(InteractionHand.MAIN_HAND, true);
@@ -300,6 +302,8 @@ public class PickupHandler {
         player.level().playSound(null, player.getOnPos(), SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.AMBIENT, 1.0f, 0.5f);
         CarryOnDataManager.setCarryData(player, carry);
         player.swing(InteractionHand.MAIN_HAND, true);
+        // The client also runs its own interaction with the entity (e.g. taking an Allay's item), so undo it there
+        player.containerMenu.sendAllDataToRemote();
         if (!player.isCreative() || Constants.COMMON_CONFIG.settings.slownessInCreative)
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100000000, CarryOnCommon.potionLevel(carry, player), false, false));
         return true;
