@@ -86,11 +86,7 @@ public class PlacementHandler
 				player.getServer().getCommands().performPrefixedCommand(player.getServer().createCommandSourceStack(), "/execute as " + player.getGameProfile().getName() + " run " + cmd);
 		}
 
-		level.setBlockAndUpdate(pos, state);
-		if (blockEntity != null) {
-			blockEntity.setBlockState(state);
-			level.setBlockEntity(blockEntity);
-		}
+		setBlock(level, pos, state, blockEntity);
 
 		level.updateNeighborsAt(pos.relative(Direction.DOWN), level.getBlockState(pos.relative(Direction.DOWN)).getBlock());
 		carry.clear();
@@ -104,6 +100,16 @@ public class PlacementHandler
 	private static boolean canReplace(Level level, BlockPos pos, BlockPlaceContext context)
 	{
 		return level.getBlockState(pos).canBeReplaced(context) && level.getBlockEntity(pos) == null;
+	}
+
+	private static void setBlock(Level level, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity)
+	{
+		level.setBlockAndUpdate(pos, state);
+		if (blockEntity != null) {
+			level.getChunkAt(pos).removeBlockEntity(pos);
+			blockEntity.setBlockState(state);
+			level.setBlockEntity(blockEntity);
+		}
 	}
 
 	private static BlockState getPlacementState(BlockState state, ServerPlayer player, BlockPlaceContext context, BlockPos pos)
@@ -321,9 +327,7 @@ public class PlacementHandler
 			Optional<BlockPos> pos = getDeathPlacementPos(state, player);
 			if (pos.isPresent()) {
 				BlockEntity blockEntity = carry.getBlockEntity(pos.get());
-				player.level().setBlock(pos.get(), state, 3);
-				if (blockEntity != null)
-					player.level().setBlockEntity(blockEntity);
+				setBlock(player.level(), pos.get(), state, blockEntity);
 			} else {
 				dropAsItem(player, carry);
 			}

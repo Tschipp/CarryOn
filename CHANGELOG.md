@@ -44,3 +44,5 @@
 - Carried blocks no longer replace blocks of mods like Chisels & Bits or LittleTiles (#688)
 - When there is no space to place a dropped carried block, it is now dropped as an item instead of replacing a block
 - Damage in creative mode no longer makes you drop what you carry
+- Fixed blocks like the Echo Chest making items disappear after being placed or dropped with Carry On (#984)
+- Fixed the middle mouse button acting as the carry key when the key is bound to Mouse 4 (#986)
