@@ -64,7 +64,7 @@ public class CommonEvents {
             {
                 if(carry.isCarrying(CarryOnData.CarryType.BLOCK))
                 {
-                    if(PlacementHandler.placeBlockAt((ServerPlayer) player, pos, facing, hitResult.getLocation(), (pPos, pState) -> {
+                    if(PlacementHandler.tryPlaceBlock((ServerPlayer) player, pos, facing, (pPos, pState) -> {
                         return ArchitecturyCompat.sendPlaceEvent(world, pPos, pState, player);
                     }))
                         return InteractionResult.SUCCESS;
