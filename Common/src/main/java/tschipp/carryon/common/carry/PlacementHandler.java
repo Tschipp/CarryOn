@@ -65,19 +65,6 @@ import java.util.function.BiFunction;
 public class PlacementHandler
 {
 
-	// Not a parameter of tryPlaceBlock, because other mods inject into that method
-	private static Vec3 clickLocation;
-
-	public static boolean placeBlockAt(ServerPlayer player, BlockPos pos, Direction facing, Vec3 location, @Nullable BiFunction<BlockPos, BlockState, Boolean> placementCallback)
-	{
-		clickLocation = location;
-		try {
-			return tryPlaceBlock(player, pos, facing, placementCallback);
-		} finally {
-			clickLocation = null;
-		}
-	}
-
 	public static boolean tryPlaceBlock(ServerPlayer player, BlockPos pos, Direction facing, @Nullable BiFunction<BlockPos, BlockState, Boolean> placementCallback)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
@@ -89,7 +76,7 @@ public class PlacementHandler
 
 		Level level = player.level();
 		BlockState state = carry.getBlock();
-		Vec3 location = clickLocation != null ? clickLocation : player.position();
+		Vec3 location = player.pick(20, 1, false).getLocation();
 
 		BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, BlockHitResult.miss(location, facing, pos));
 
