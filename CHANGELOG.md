@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.13.1] - 2026-12-21
+
+- Fixed a crash when placing or dropping something with mods installed that hook into Carry On's placement code (#1020)
+
 ## [2.13.0] - 2026-12-20
 
 - Updated to Minecraft 26.4

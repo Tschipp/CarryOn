@@ -89,7 +89,7 @@ public class CommonEvents
 			}
 		} else {
 			if (carry.isCarrying(CarryType.BLOCK)) {
-				PlacementHandler.tryPlaceBlock((ServerPlayer) player, pos, event.getFace(), event.getHitVec().getLocation(), (pos2, state) -> {
+				PlacementHandler.placeBlockAt((ServerPlayer) player, pos, event.getFace(), event.getHitVec().getLocation(), (pos2, state) -> {
 					BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos2);
 					EntityPlaceEvent event1 = new EntityPlaceEvent(snapshot, level.getBlockState(pos), player);
 					return !EntityPlaceEvent.BUS.post(event1);
