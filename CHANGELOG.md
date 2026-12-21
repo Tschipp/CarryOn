@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.1.6] - 2026-12-21
+
+- Fixed a crash when placing or dropping something with mods installed that hook into Carry On's placement code, like Locks Reforged (#1020)
+
 ## [2.1.5] - 2026-12-20
 
 **Client and server must both be updated. The Fabric version now requires Fabric API 0.92.0 or newer.**
