@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.8] - 2026-12-21
+
+- Fixed a crash when placing or dropping something with mods installed that hook into Carry On's placement code (#1020)
+
 ## [2.2.7] - 2026-12-20
 
 - Create Aeronautics/Simulated, Offroad, Sable, Universal Graves and Reliable Backpacks blocks are blacklisted for carrying by default (#1019, #982, #1005, #1007)
