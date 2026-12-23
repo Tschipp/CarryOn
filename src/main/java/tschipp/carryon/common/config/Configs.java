@@ -55,7 +55,7 @@ public class Configs {
 		@Comment("Slowness multiplier for entities")
 		public double entitySlownessMultiplier = 1.0;
 		
-		@Comment("Arms should render on sides when carrying. Set to false if you experience issues with mods that replace the player model (like MoBends, etc)")
+		@Comment("Arms should render on sides when carrying. Set to false if you experience issues with mods that replace the player model")
 		public boolean renderArms = true;
 		
 		@Comment("If Entities should be rotated sideways when carried")

@@ -1,5 +1,7 @@
 package tschipp.carryon.common.carry;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
@@ -48,6 +50,7 @@ import tschipp.carryon.common.scripting.ScriptManager;
 public class PickupHandler
 {
 	private static final SetMultimap<World, BlockPos> PICKED_UP_BLOCKS = HashMultimap.create();
+	private static final List<BlockPickup> BLOCK_PICKUPS = new ArrayList<>();
 	private static boolean isRemovingEntity = false;
 
 	public static boolean canCarryGeneral(EntityPlayerMP player)
@@ -144,6 +147,7 @@ public class PickupHandler
 			return false;
 
 		CarryOnDataManager.setCarryData(player, carry);
+		BLOCK_PICKUPS.add(new BlockPickup(player, world, pos, state, carry.getTileNbt()));
 		world.playSound(null, pos, soundType.getHitSound(), SoundCategory.BLOCKS, 1.0f, 0.5f);
 		swingArm(player);
 		CarryOnCommon.applySlowness(player, carry);
@@ -204,6 +208,9 @@ public class PickupHandler
 			return false;
 
 		if (entity.isDead)
+			return false;
+
+		if (!player.world.isBlockModifiable(player, new BlockPos(entity)))
 			return false;
 
 		// Entities that aren't registered can't be saved
@@ -312,6 +319,19 @@ public class PickupHandler
 	public static void onTickEnd()
 	{
 		PICKED_UP_BLOCKS.clear();
+
+		for (BlockPickup pickup : BLOCK_PICKUPS)
+		{
+			try
+			{
+				pickup.checkUndone();
+			}
+			catch (RuntimeException e)
+			{
+				Constants.LOG.error("Could not check whether {} was put back", pickup.state, e);
+			}
+		}
+		BLOCK_PICKUPS.clear();
 	}
 
 	// Also sent to the player, whose client doesn't know in advance if the interaction does something
@@ -346,5 +366,63 @@ public class PickupHandler
 				return true;
 		}
 		return false;
+	}
+
+	// SpongeForge asks its plugins only after the click was handled, and puts the block back if one of them refuses.
+	// The player would then have a second one
+	private static class BlockPickup
+	{
+		private final EntityPlayerMP player;
+		private final World world;
+		private final BlockPos pos;
+		private final IBlockState state;
+		@Nullable
+		private final NBTTagCompound tileData;
+
+		private BlockPickup(EntityPlayerMP player, World world, BlockPos pos, IBlockState state, @Nullable NBTTagCompound tileData)
+		{
+			this.player = player;
+			this.world = world;
+			this.pos = pos.toImmutable();
+			this.state = state;
+			this.tileData = tileData == null ? null : tileData.copy();
+		}
+
+		private void checkUndone()
+		{
+			if (this.world.getBlockState(this.pos) != this.state || !CarryOnDataManager.isCarrying(this.player, CarryOnData.CarryType.BLOCK))
+				return;
+
+			TileEntity tile = this.world.getTileEntity(this.pos);
+			NBTTagCompound restoredData = getComparableData(tile);
+			if (!restoredData.equals(withoutNumbers(this.tileData)))
+			{
+				// SpongeForge can't restore the contents, because the tile entity was removed first. With any other contents it's a different block
+				if (tile == null || this.tileData == null || !restoredData.equals(getComparableData(this.state.getBlock().createTileEntity(this.world, this.state))))
+					return;
+
+				tile.readFromNBT(this.tileData);
+				tile.markDirty();
+				this.world.notifyBlockUpdate(this.pos, this.state, this.state, 3);
+			}
+			PlacementHandler.stopCarrying(this.player);
+		}
+
+		private static NBTTagCompound getComparableData(@Nullable TileEntity tile)
+		{
+			return withoutNumbers(tile == null ? null : tile.writeToNBT(new NBTTagCompound()));
+		}
+
+		// The position and counters like the burn time of a furnace can be different
+		private static NBTTagCompound withoutNumbers(@Nullable NBTTagCompound data)
+		{
+			NBTTagCompound result = data == null ? new NBTTagCompound() : data.copy();
+			for (String key : new ArrayList<>(result.getKeySet()))
+			{
+				if (result.hasKey(key, 99))
+					result.removeTag(key);
+			}
+			return result;
+		}
 	}
 }

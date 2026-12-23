@@ -17,6 +17,7 @@ import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.common.carry.CarryOnData.CarryType;
 import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.scripting.CarryOnScript.ScriptRender;
+import tschipp.carryon.compat.MoBendsCompat;
 
 @SideOnly(Side.CLIENT)
 public class CarriedObjectRender
@@ -49,7 +50,10 @@ public class CarriedObjectRender
 		if (!carry.isCarrying())
 			return;
 
+		GlStateManager.pushMatrix();
+		MoBendsCompat.followBody(player);
 		draw(player, carry, partialTicks, false);
+		GlStateManager.popMatrix();
 
 		// This is how the renderer of the player expects it
 		GlStateManager.disableCull();

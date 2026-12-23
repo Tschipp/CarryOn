@@ -455,6 +455,12 @@ public class PlacementHandler
 		if (entityHeld == null)
 			return;
 
+		if (!world.isBlockModifiable(player, new BlockPos(entityClicked)))
+		{
+			playFailSound(player);
+			return;
+		}
+
 		double sizeHeldEntity = entityHeld.height * entityHeld.width;
 		double distance = entityClicked.getPosition().distanceSq(player.getPosition());
 		entityClicked = PickupHandler.getMultipartParentOrSelf(entityClicked);

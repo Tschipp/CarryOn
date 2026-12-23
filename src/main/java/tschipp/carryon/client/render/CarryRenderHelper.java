@@ -1,9 +1,10 @@
 package tschipp.carryon.client.render;
 
-import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockChest;
@@ -13,8 +14,8 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.math.Vec3d;
-import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -31,7 +32,6 @@ public class CarryRenderHelper
 {
 	private static final boolean IS_REAL_RENDER_LOADED = Loader.isModLoaded("realrender") || Loader.isModLoaded("rfpr");
 	private static final boolean IS_FIRST_PERSON_MOD_LOADED = IS_REAL_RENDER_LOADED || Loader.isModLoaded("firstperson") || Loader.isModLoaded("firstpersonmod");
-	private static final boolean IS_ANIMATED_BY_MO_BENDS = isAnimatedByMoBends();
 
 	private static final Map<UUID, CachedRenderObject> RENDER_OBJECTS = new HashMap<>();
 
@@ -77,29 +77,32 @@ public class CarryRenderHelper
 
 	public static void applyArmPose(ModelBiped model, EntityPlayer player)
 	{
-		CarryOnData carry = CarryOnDataManager.viewCarryData(player);
-		if (!carry.isCarrying() || !CarryOnConfig.settings.renderArms || player.isElytraFlying() || IS_ANIMATED_BY_MO_BENDS)
-			return;
+		changeRotation(model.bipedLeftArm, getArmRotation(player, EnumHandSide.LEFT));
+		changeRotation(model.bipedRightArm, getArmRotation(player, EnumHandSide.RIGHT));
+	}
 
+	// Null if the arm should stay as it is
+	@Nullable
+	public static Vec3d getArmRotation(EntityPlayer player, EnumHandSide side)
+	{
+		CarryOnData carry = CarryOnDataManager.viewCarryData(player);
+		if (!carry.isCarrying() || !CarryOnConfig.settings.renderArms || player.isElytraFlying())
+			return null;
+
+		boolean isLeft = side == EnumHandSide.LEFT;
 		float x = 1.0F + (isSneaking(player) ? 0.2F : 0.0F) + (carry.isCarrying(CarryType.BLOCK) ? 0.0F : 0.3F);
 		float z = 0.05F;
 		float offset = Math.min((getRenderWidth(player) - 1) / 1.5F, 0.2F);
-		Vec3d rotLeft = new Vec3d(-x, -offset, z);
-		Vec3d rotRight = new Vec3d(-x, offset, -z);
+		Vec3d rotation = isLeft ? new Vec3d(-x, -offset, z) : new Vec3d(-x, offset, -z);
 
 		if (!carry.getActiveScript().isPresent())
-		{
-			changeRotation(model.bipedLeftArm, rotLeft);
-			changeRotation(model.bipedRightArm, rotRight);
-			return;
-		}
+			return rotation;
 
 		CarryOnScript script = carry.getActiveScript().get();
 		ScriptRender render = script.scriptRender;
-		if (render.renderLeftArm)
-			changeRotation(model.bipedLeftArm, getScriptRotation(render.renderRotationLeftArm, rotLeft, script.legacy));
-		if (render.renderRightArm)
-			changeRotation(model.bipedRightArm, getScriptRotation(render.renderRotationRightArm, rotRight, script.legacy));
+		if (!(isLeft ? render.renderLeftArm : render.renderRightArm))
+			return null;
+		return getScriptRotation(isLeft ? render.renderRotationLeftArm : render.renderRotationRightArm, rotation, script.legacy);
 	}
 
 	private static Vec3d getScriptRotation(OptionalVec3 rotation, Vec3d defaultRotation, boolean legacy)
@@ -114,20 +117,14 @@ public class CarryRenderHelper
 		return new Vec3d(vec.x - Math.PI, 0, -vec.z);
 	}
 
-	private static void changeRotation(ModelRenderer part, Vec3d rotation)
+	private static void changeRotation(ModelRenderer part, @Nullable Vec3d rotation)
 	{
+		if (rotation == null)
+			return;
+
 		part.rotateAngleX = (float) rotation.x;
 		part.rotateAngleY = (float) rotation.y;
 		part.rotateAngleZ = (float) rotation.z;
-	}
-
-	private static boolean isAnimatedByMoBends()
-	{
-		if (!Loader.isModLoaded("mobends"))
-			return false;
-
-		Configuration config = new Configuration(new File(Loader.instance().getConfigDir(), "mobends.cfg"));
-		return config.get("animated", "player", true).getBoolean();
 	}
 
 	private static void applyGeneralTransformations(EntityPlayer player)

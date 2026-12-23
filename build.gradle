@@ -25,6 +25,25 @@ java {
     withJavadocJar()
 }
 
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup('maven.modrinth')
+        }
+    }
+}
+
+dependencies {
+    // Mo Bends 1.2.2, only for compiling MoBendsCompat
+    compileOnly rfg.deobf('maven.modrinth:mobends:hfHYTQs8')
+}
+
 // FML finds the coremod through the manifest in the shipped jar, and through a system property in the dev environment
 def corePlugin = 'tschipp.carryon.core.CarryOnLoadingPlugin'
 

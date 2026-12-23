@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.12.8]
+## [1.12.8] - 2026-12-23
 
 This version brings Carry On for Minecraft 1.12.2 up to the features of version 2.13.1 for newer Minecraft versions.
 
@@ -15,12 +15,15 @@ This version brings Carry On for Minecraft 1.12.2 up to the features of version 
 - Carried blocks and entities are no longer items in your inventory. The selected hotbar slot stays empty and locked while carrying, so other mods can't move, store or duplicate what you carry
 - Items of older versions turn into carried objects as soon as they are in the inventory of a player whose hands are free. If the mod of the block or entity is missing, the item stays as it is
 - Players can now pick up other players. Turn it off with the new `pickupPlayers` option
-- The arms of the player model, armor and skin layers are now posed properly while carrying
+- The arms of the player model, armor and skin layers are now posed properly while carrying, also when Mo Bends 1.2.2 is installed
 - Picking something up plays a sound and swings the arm
 - Double blocks like doors and tall plants can no longer be picked up
 - Carried objects are now dropped when suffocating inside of blocks, so players can't get stuck
 - Dropped objects go to the closest free position. If there is none, blocks are dropped as items that keep their contents
 - Carried blocks no longer replace blocks that store data
+- Riders no longer die or fall into the void when the boat, minecart or animal below them is picked up
+- Entities in the protected spawn area of a server can no longer be picked up or stacked on, except by operators
+- Fixed blocks being duplicated on SpongeForge servers when a plugin like GriefDefender doesn't allow picking them up
 - Carried objects are now sent to all players nearby, also to those who join or come closer later
 - The pickup distance now depends on the reach of the player. Turn it off with the new `scaleDistance` option
 - Added the options `pickupUnbreakableBlocks`, `placementStateExceptions` and `rotateEntitiesSideways`

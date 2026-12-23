@@ -14,6 +14,7 @@ import tschipp.carryon.client.keybinds.CarryOnKeybinds;
 import tschipp.carryon.client.render.CarryingItemRenderLayer;
 import tschipp.carryon.common.carry.CarryOnData;
 import tschipp.carryon.common.carry.CarryOnDataManager;
+import tschipp.carryon.compat.MoBendsCompat;
 import tschipp.carryon.networking.clientbound.ClientboundSyncCarryDataPacket;
 
 @SideOnly(Side.CLIENT)
@@ -25,6 +26,8 @@ public class CarryOnCommonClient
 
 		for (RenderPlayer renderer : Minecraft.getMinecraft().getRenderManager().getSkinMap().values())
 			renderer.addLayer(new CarryingItemRenderLayer());
+
+		MoBendsCompat.init();
 	}
 
 	public static void onCarryDataReceived(ClientboundSyncCarryDataPacket packet)
