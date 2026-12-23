@@ -12,3 +12,7 @@ carryon.category.custompickupconditions.custompickupconditionsentities=Custom En
 
 key.carry.desc=Carry
 key.carry.category=Carry On
+
+item.tile_item.name=Carried Block
+item.entity_item.name=Carried Entity
+carryon.legacy_item.tooltip=Carried with an older version of Carry On. It returns to your hands once they are empty and its mod is installed.

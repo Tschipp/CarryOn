@@ -1,208 +1,262 @@
-buildscript {
-    repositories {
-        maven { url = 'https://maven.minecraftforge.net/' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:3.+'
-    }
+import com.gtnewhorizons.retrofuturagradle.mcp.InjectTagsTask
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
+
+plugins {
+    id 'java'
+    id 'maven-publish'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.10'
+    id 'net.darkhax.curseforgegradle' version '1.3.33'
+    id 'com.modrinth.minotaur' version '2.10.0'
 }
 
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'maven-publish'
-
-apply from: 'https://raw.githubusercontent.com/MinecraftModDevelopment/Gradle-Collection/22e7d543a18cd30675277fbfa3669e3d9e206010/generic/secrets.gradle'
-
-if (project.hasProperty('secretFile')) {
-    loadSecrets(new File((String) findProperty('secretFile')))
+def modVersion = version.toString()
+if (System.getenv('BUILD_NUMBER') != null && System.getenv('TAG_NAME') == null) {
+    version = "${modVersion}.${System.getenv('BUILD_NUMBER')}"
 }
 
-version = "${project.version}"
-group = "tschipp.carryon" 
-archivesBaseName = "carryon-${minecraft_version}"
-
-sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8' // Need this here so eclipse task generates correctly.
-
-
-if (System.getenv('BUILD_NUMBER') != null) {
-    version += "." + System.getenv('BUILD_NUMBER')
+base {
+    archivesName = "${mod_id}-${minecraft_version}"
 }
+
+// Gradle itself runs on Java 25 (required by RetroFuturaGradle 2), but Minecraft 1.12.2 only runs on Java 8
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(8)
+    withSourcesJar()
+    withJavadocJar()
+}
+
+// FML finds the coremod through the manifest in the shipped jar, and through a system property in the dev environment
+def corePlugin = 'tschipp.carryon.core.CarryOnLoadingPlugin'
 
 minecraft {
-    // The mappings can be changed at any time, and must be in the following format.
-    // snapshot_YYYYMMDD   Snapshot are built nightly.
-    // stable_#            Stables are built at the discretion of the MCP team.
-    // Use non-default mappings at your own risk. they may not always work.
-    // Simply re-run your setup task after changing the mappings to update your workspace.
-    //mappings channel: 'snapshot', version: '20171003-1.12'
-    mappings channel: 'snapshot', version: '20171003-1.12'
-    // makeObfSourceJar = false // an Srg named sources jar is made by default. uncomment this to disable.
+    mcVersion = minecraft_version
+    mcpMappingChannel = mapping_channel
+    mcpMappingVersion = mapping_version
+    username = 'Developer'
+    injectedTags.put('VERSION', project.version.toString())
+}
 
-    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
-    runs {
-        client {
-            workingDirectory project.file('run')
-
-            // Recommended logging data for a userdev environment
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-
-            // Recommended logging level for the console
-            property 'forge.logging.console.level', 'debug'
-        }
-
-        server {
-
-            // Recommended logging data for a userdev environment
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-
-            // Recommended logging level for the console
-            property 'forge.logging.console.level', 'debug'
-        }
+// Not for runObfClient and runObfServer. They use the shipped jar with its manifest, and FML can't load the coremod
+// at all if both name it.
+['runClient', 'runServer'].each { name ->
+    tasks.named(name) {
+        extraJvmArgs.add("-Dfml.coreMods.load=${corePlugin}")
     }
 }
 
-repositories {
-
-    maven { url 'http://maven.epoxide.org' }
-	
-    maven { url = "https://mrcrayfish.com/maven" }
-
-	maven {
-        url "https://maven.mcmoddev.com/"
-    }
+tasks.named('injectTags', InjectTagsTask) {
+    outputClassName = 'tschipp.carryon.Tags'
 }
 
-
-
-
-dependencies {
-    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
-
-    compile "com.mrcrayfish:obfuscate:0.2.6-1.12.2"
-    compile "net.ilexiconn:llibrary:1.7.9-1.12.2:dev"
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
-jar {
+tasks.named('jar') {
     manifest {
-        attributes([
-                "Specification-Title": "examplemod",
-                "Specification-Vendor": "examplemodsareus",
-                "Specification-Version": "1", // We are version 1 of ourselves
-                "Implementation-Title": project.name,
-                "Implementation-Version": "${version}",
-                "Implementation-Vendor" :"examplemodsareus",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
-    }
-}
-
-task sourcesJar(type: Jar, dependsOn: classes) {
-    description = 'Creates a JAR containing the source code.'
-    from sourceSets.main.allSource
-    classifier = 'sources'
-}
-
-task javadocJar(type: Jar, dependsOn: javadoc) {
-    description = 'Creates a JAR containing the JavaDocs.'
-    from javadoc.destinationDir
-    classifier = 'javadoc'
-}
-
-task deobfJar(type: Jar) {
-    description = 'Creates a JAR containing the non-obfuscated compiled code.'
-    from sourceSets.main.output
-    classifier = "deobf"
-}
-
-artifacts {
-    archives sourcesJar
-    archives javadocJar
-    archives deobfJar
-}
-
-publishing {
-
-    publications {
-
-        mavenJava(MavenPublication) {
-
-            groupId project.group
-            artifactId project.archivesBaseName
-            version project.version
-            from components.java
-
-            // Allows the maven pom file to be modified.
-            pom.withXml {
-
-                // Go through all the dependencies.
-                asNode().dependencies.dependency.each { dep ->
-
-                    println 'Surpressing artifact ' + dep.artifactId.last().value().last() + ' from maven dependencies.'
-                    assert dep.parent().remove(dep)
-                }
-            }
-
-            artifact sourcesJar {
-
-                classifier 'sources'
-            }
-            artifact javadocJar {
-
-                classifier 'javadoc'
-            }
-            artifact deobfJar {
-
-                classifier 'deobf'
-            }
-        }
-    }
-
-    repositories {
-
-        maven {
-
-            url "file://" + System.getenv("local_maven")
-        }
+        attributes(
+                'FMLCorePlugin': corePlugin,
+                // Without this, FML would treat the jar as a coremod only and never load the mod itself.
+                'FMLCorePluginContainsFMLMod': 'true'
+        )
     }
 }
 
 processResources {
-
-    inputs.property "version", project.version
-    inputs.property "mcversion", project.minecraft_version
-
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
-                
-        expand 'version':project.version, 'mcversion':project.minecraft_version
-    }
-        
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
+    def props = [version: project.version.toString(), mcversion: minecraft_version]
+    inputs.properties(props)
+    filesMatching('mcmod.info') {
+        expand(props)
     }
 }
 
-//task signJar(type: SignJar, dependsOn: reobfJar) {
-//
-//    // Skips if the keyStore property is missing.
-//    onlyIf {
-//        project.hasProperty('modkeyStore')
-//    }
-//
-//    // findProperty allows us to reference the property without it existing.
-//    // Using project.propName would cause the script to fail validation if
-//    // the property did not exist.
-//    keyStore = project.findProperty('modkeyStore')
-//    alias = project.findProperty('modkeyStoreAlias')
-//    storePass = project.findProperty('modkeyStorePass')
-//    keyPass = project.findProperty('modkeyStoreKeyPass')
-//    inputFile = jar.archivePath
-//    outputFile = jar.archivePath
-//}
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifactId = base.archivesName.get()
+            from components.java
+        }
+    }
+    repositories {
+        def mavenUrl = System.getenv('local_maven_url')
+        if (mavenUrl) {
+            maven { url = mavenUrl }
+        }
+    }
+}
 
-// Runs this task automatically when build is ran. 
-//build.dependsOn signJar
+def modName = mod_name
+def mcVersion = minecraft_version.toString()
+def curseProjectId = findProperty('curseforge_project_id')?.toString()
+def modrinthProjectId = findProperty('modrinth_project_id')?.toString()
+def secretFilePath = findProperty('secretFile')
+def debugPublish = project.hasProperty('publishDebug')
+def changelogFile = file('CHANGELOG.md')
+def shippedJar = tasks.named('reobfJar')
 
+def tagName = System.getenv('TAG_NAME')
+
+// v1.0.3 -> release, v1.0.3-beta.1 -> beta, v1.0.3-alpha.1 -> alpha
+def releaseChannel = {
+    def tag = tagName ?: ''
+    if (tag.contains('-alpha')) return 'alpha'
+    if (tag.contains('-beta')) return 'beta'
+    return 'release'
+}()
+
+// Environment variables first, then the secret file from Jenkins (JSON or .properties)
+def secrets = [:]
+if (secretFilePath) {
+    def secretFile = file(secretFilePath)
+    if (secretFile.exists()) {
+        def text = secretFile.text.trim()
+        if (text.startsWith('{')) {
+            secrets = new groovy.json.JsonSlurper().parseText(text) as Map
+        } else {
+            def props = new Properties()
+            secretFile.withInputStream { props.load(it) }
+            secrets = props
+        }
+    }
+}
+
+def curseforgeKeys = ['curseforge_api_token', 'curseforgeAPI', 'curseforge_token']
+def modrinthKeys = ['modrinth_api_token', 'modrinthAPI', 'modrinth_token']
+
+def resolveToken = { String envName, List<String> keys ->
+    def token = System.getenv(envName)
+    if (!token) {
+        for (String key : keys) {
+            token = secrets[key]
+            if (token) {
+                break
+            }
+        }
+    }
+    if (!token) {
+        // Key names only - never the values.
+        def available = secrets.keySet().sort().join(', ') ?: '<none>'
+        throw new GradleException("No publish token available. Set the ${envName} environment " +
+                "variable, or add one of [${keys.join(', ')}] to the secret file passed as " +
+                "-PsecretFile (Jenkins credential 'mod_build_secrets'). " +
+                "Keys found in that file: ${available}")
+    }
+    return token.toString()
+}
+
+def extractChangelog = {
+    if (!changelogFile.exists()) {
+        throw new GradleException("CHANGELOG.md not found at ${changelogFile}.")
+    }
+
+    def heading = "## [${modVersion}]"
+    def section = []
+    def inSection = false
+
+    for (String line : changelogFile.readLines()) {
+        if (line.startsWith('## ')) {
+            if (inSection) break
+            inSection = line.startsWith(heading)
+            continue
+        }
+        if (inSection) {
+            section << line
+        }
+    }
+
+    if (!inSection) {
+        throw new GradleException("CHANGELOG.md has no '${heading}' section. Add one before " +
+                "releasing ${modVersion}.")
+    }
+
+    def text = section.join('\n').trim()
+    if (text.isEmpty()) {
+        throw new GradleException("The '${heading}' section in CHANGELOG.md is empty.")
+    }
+    return text
+}
+
+def publishToModrinth = modrinthProjectId as boolean
+
+def checkReleaseVersion = tasks.register('checkReleaseVersion') {
+    group = 'publishing'
+    description = 'Verifies the git tag, project IDs and changelog before publishing.'
+
+    doLast {
+        if (tagName) {
+            def tagVersion = (tagName.startsWith('v') ? tagName.substring(1) : tagName).split('-')[0]
+            if (tagVersion != modVersion) {
+                throw new GradleException("Tag ${tagName} does not match the project version " +
+                        "${modVersion}. Bump 'version' in gradle.properties or retag.")
+            }
+        } else if (!debugPublish) {
+            throw new GradleException('TAG_NAME is not set. Publishing only runs on tag builds; ' +
+                    'use -PpublishDebug for a local dry run.')
+        }
+
+        if (!curseProjectId) {
+            throw new GradleException("'curseforge_project_id' is not set in gradle.properties.")
+        }
+        if (!publishToModrinth) {
+            logger.lifecycle("'modrinth_project_id' is empty, skipping Modrinth.")
+        }
+
+        extractChangelog()
+        logger.lifecycle("Publishing ${modName} ${modVersion} for Forge ${mcVersion} " +
+                "as '${releaseChannel}'${debugPublish ? ' (debug, no upload)' : ''}")
+    }
+}
+
+tasks.register('publishCurseForge', TaskPublishCurseForge) {
+    group = 'publishing'
+    description = 'Uploads the jar to CurseForge.'
+    dependsOn checkReleaseVersion, shippedJar
+
+    debugMode = debugPublish
+    disableVersionDetection()
+
+    doFirst {
+        apiToken = resolveToken('CURSEFORGE_TOKEN', curseforgeKeys)
+
+        def jarTask = shippedJar.get()
+        def uploaded = upload(curseProjectId, jarTask)
+        uploaded.displayName = jarTask.archiveFile.get().asFile.name.replaceFirst(/\.jar$/, '')
+        uploaded.releaseType = releaseChannel
+        uploaded.changelogType = 'markdown'
+        uploaded.changelog = extractChangelog()
+        uploaded.addGameVersion(mcVersion)
+        uploaded.addModLoader('Forge')
+        uploaded.addJavaVersion('Java 8')
+        uploaded.addEnvironment('Client', 'Server')
+    }
+}
+
+modrinth {
+    token.set(providers.provider { resolveToken('MODRINTH_TOKEN', modrinthKeys) })
+    projectId.set(modrinthProjectId ?: '')
+    versionNumber.set(modVersion)
+    versionName.set("${modName} ${modVersion} - Forge ${mcVersion}".toString())
+    versionType.set(releaseChannel)
+    uploadFile.set(shippedJar)
+    gameVersions.set([mcVersion])
+    loaders.set(['forge'])
+    detectLoaders.set(false)
+    changelog.set(providers.provider { extractChangelog() })
+    debugMode.set(debugPublish)
+    autoAddDependsOn.set(false)
+}
+
+tasks.named('modrinth') {
+    dependsOn checkReleaseVersion, shippedJar
+    mustRunAfter 'publishCurseForge'
+    onlyIf { publishToModrinth }
+}
+
+tasks.register('publishMod') {
+    group = 'publishing'
+    description = 'Publishes the jar to CurseForge, and to Modrinth once modrinth_project_id is set.'
+    dependsOn 'publishCurseForge'
+    if (publishToModrinth) {
+        dependsOn 'modrinth'
+    }
+}

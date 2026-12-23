@@ -1,0 +1,31 @@
+pluginManagement {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'GTNH'
+                    url = 'https://nexus.gtnewhorizons.com/repository/public/'
+                }
+            }
+            filter {
+                includeGroupAndSubgroups('com.gtnewhorizons')
+            }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+plugins {
+    // Downloads the Java 8 toolchain used to compile and run 1.12.2.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'CarryOn'
+
+def mcpCacheDir = new File(gradle.gradleUserHomeDir, 'caches/minecraft/de/oceanlabs/mcp/' +
+        "mcp_${providers.gradleProperty('mapping_channel').get()}/${providers.gradleProperty('mapping_version').get()}")
+if (mcpCacheDir.isDirectory() && !['joined.srg', 'joined.exc'].every { new File(mcpCacheDir, it).isFile() }) {
+    logger.lifecycle("Deleting incomplete MCP cache ${mcpCacheDir} (left by ForgeGradle 2) so it is downloaded again.")
+    mcpCacheDir.deleteDir()
+}

@@ -13,7 +13,7 @@ public class Configs {
 		@Comment("More complex Tile Entities slow down the player more")
 		public boolean heavyTiles = true;
 		
-		@Comment("Allow all blocks to be picked up, not just Tile Entites")
+		@Comment("Allow all blocks to be picked up, not just Tile Entites. White/Blacklist will still be respected.")
 		public boolean pickupAllBlocks = false;
 		
 		@Comment("Whether Blocks and Entities slow the creative player down when carried")
@@ -23,19 +23,28 @@ public class Configs {
 		@Comment("Maximum distance from where Blocks and Entities can be picked up")
 		public double maxDistance = 2.5;
 		
+		@Comment("Pickup distance scales with player reach")
+		public boolean scaleDistance = true;
+		
 		@Config.RangeDouble(min = 0, max = 10)
 		@Comment("Max width of entities that can be picked up in survival mode")
 		public float maxEntityWidth = 1.5f;
 		
 		@Config.RangeDouble(min = 0, max = 10)
 		@Comment("Max height of entities that can be picked up in survival mode")
-		public float maxEntityHeight = 1.5f;
+		public float maxEntityHeight = 2.5f;
 		
 		@Comment("Whether hostile mobs should be able to picked up in survival mode")
 		public boolean pickupHostileMobs = false;
 		
 		@Comment("Whether tamed hostile mobs should be exempt from the above")
 		public boolean tamedHostileMobExemption = true;
+		
+		@Comment("Whether Players can be picked up. Creative players can't be picked up in Survival Mode")
+		public boolean pickupPlayers = true;
+		
+		@Comment("Whether players in Survival Mode can pick up unbreakable blocks. Creative players always can.")
+		public boolean pickupUnbreakableBlocks = false;
 		
 		@Comment("Larger Entities slow down the player more")
 		public boolean heavyEntities = true;
@@ -46,8 +55,11 @@ public class Configs {
 		@Comment("Slowness multiplier for entities")
 		public double entitySlownessMultiplier = 1.0;
 		
-		@Comment("Arms should render on sides when carrying")
+		@Comment("Arms should render on sides when carrying. Set to false if you experience issues with mods that replace the player model (like MoBends, etc)")
 		public boolean renderArms = true;
+		
+		@Comment("If Entities should be rotated sideways when carried")
+		public boolean rotateEntitiesSideways = false;
 		
 		@Comment("Allow babies to be carried even when adult mob is blacklisted (or not whitelisted)")
 		public boolean allowBabies = false;
@@ -78,8 +90,18 @@ public class Configs {
 		@Comment("Maximum stack limit for entities")
 		public int maxEntityStackLimit = 10;
 		
-		@Comment("Whether entities' size matters when stacking or not")
+		@Comment("Whether entities' size matters when stacking or not. This means that larger entities cannot be stacked on smaller ones")
 		public boolean entitySizeMattersStacking = true;
+		
+		@Comment("Usually all the block state information is retained when placing a block that was picked up. But some information is changed to a modified property, like rotation or orientation. In this list, add additional properties that should NOT be saved and instead be updated when placed. Format: modid:block[propertyname]. Note: You don't need to add an entry for every subtype of a same block. For example, we only add an entry for one type of slab, but the change is applied to all slabs.")
+		public String[] placementStateExceptions = new String[]
+				{
+						"minecraft:standing_sign[rotation]",
+						"minecraft:trapdoor[half]",
+						"minecraft:quartz_block[variant]",
+						"minecraft:lever[facing]",
+						"minecraft:vine[north,east,south,west,up]"
+				};
 	}
 	
 	public static class WhiteList
@@ -107,6 +129,8 @@ public class Configs {
     			{
     					"minecraft:end_portal",
     					"minecraft:end_gateway",
+    					"minecraft:piston_head",
+    					"minecraft:portal",
     					"minecraft:double_plant",
     					"minecraft:bed",
     					"minecraft:wooden_door",
@@ -227,6 +251,14 @@ public class Configs {
 						"minecraft:item_frame",
 						"minecraft:painting",
 						"minecraft:shulker_bullet",
+						"minecraft:fireball",
+						"minecraft:small_fireball",
+						"minecraft:dragon_fireball",
+						"minecraft:wither_skull",
+						"minecraft:evocation_fangs",
+						"minecraft:tnt",
+						"minecraft:arrow",
+						"minecraft:spectral_arrow",
 						"animania:hamster",
 						"animania:ferret*",
 						"animania:hedgehog*",
@@ -249,7 +281,8 @@ public class Configs {
 		@Comment("Entities that cannot have other entities stacked on top of them")
 		public String[] forbiddenStacking = new String[]
 				{
-						"minecraft:horse"
+						"minecraft:horse",
+						"minecraft:ender_dragon"
 				};
 		
 	}

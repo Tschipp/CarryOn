@@ -6,15 +6,20 @@ import java.util.Map;
 import java.util.Optional;
 
 import net.minecraftforge.common.config.Config;
+import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.Property;
 import net.minecraftforge.fml.client.config.IConfigElement;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import tschipp.carryon.CarryOn;
+import tschipp.carryon.Constants;
+import tschipp.carryon.client.modeloverride.ModelOverrideHandler;
 import tschipp.carryon.common.helper.ReflectionUtil;
+import tschipp.carryon.common.pickupcondition.PickupConditionHandler;
 
 @Config(modid = CarryOn.MODID)
 public class CarryOnConfig
@@ -40,6 +45,36 @@ public class CarryOnConfig
 	@Config.Comment("Custom Pickup Conditions for certain blocks. ONLY WORKS WHEN GAMESTAGES IS INSTALLED! Advanced Users Only!")
 	public static Configs.CustomPickupConditions customPickupConditions = new Configs.CustomPickupConditions();
 	
+	// Config files from before 1.12.8 have a maximum entity height of 1.5, which is too low for players and many animals.
+	// Has to be called before Forge loads the config.
+	public static void updateOldConfig(File configDirectory)
+	{
+		File file = new File(configDirectory, CarryOn.MODID + ".cfg");
+		if (!file.exists())
+			return;
+
+		Configuration configuration = new Configuration(file);
+		ConfigCategory category = configuration.getCategory("general.settings");
+		// Only new files have this option. In those, the height is what the user wants, even if it is 1.5
+		if (category.containsKey("pickupPlayers") || !category.containsKey("maxEntityHeight"))
+			return;
+
+		Property height = category.get("maxEntityHeight");
+		if (height.getDouble() == 1.5)
+		{
+			height.set(settings.maxEntityHeight);
+			configuration.save();
+			Constants.LOG.info("Raised maxEntityHeight in the config from 1.5 to {}", settings.maxEntityHeight);
+		}
+	}
+
+	public static void onConfigLoaded()
+	{
+		ListHandler.initConfigLists();
+		PickupConditionHandler.initPickupConditions();
+		ModelOverrideHandler.initModelOverrides();
+	}
+
 	@Mod.EventBusSubscriber
 	public static class EventHandler
 	{
@@ -95,8 +130,10 @@ public class CarryOnConfig
 		public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event)
 		{
 			if (event.getModID().equals(CarryOn.MODID))
+			{
 				ConfigManager.load(CarryOn.MODID, Config.Type.INSTANCE);
-
+				onConfigLoaded();
+			}
 		}
 
 	}

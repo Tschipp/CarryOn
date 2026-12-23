@@ -1,47 +1,34 @@
 package tschipp.carryon.common.command;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
+import javax.annotation.Nullable;
+
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
-import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
-import tschipp.carryon.CarryOn;
-import tschipp.carryon.common.handler.CustomPickupOverrideHandler;
-import tschipp.carryon.common.handler.ModelOverridesHandler;
-import tschipp.carryon.common.handler.RegistrationHandler;
-import tschipp.carryon.common.item.ItemEntity;
-import tschipp.carryon.common.item.ItemTile;
-import tschipp.carryon.common.scripting.ScriptReader;
-import tschipp.carryon.network.client.CarrySlotPacket;
+import tschipp.carryon.Constants;
+import tschipp.carryon.client.modeloverride.ModelOverride;
+import tschipp.carryon.client.modeloverride.ModelOverrideHandler;
+import tschipp.carryon.common.carry.CarryOnData;
+import tschipp.carryon.common.carry.CarryOnData.CarryType;
+import tschipp.carryon.common.carry.CarryOnDataManager;
+import tschipp.carryon.common.carry.PlacementHandler;
+import tschipp.carryon.common.pickupcondition.PickupCondition;
+import tschipp.carryon.common.pickupcondition.PickupConditionHandler;
 
-public class CommandCarryOn extends CommandBase implements ICommand
+public class CommandCarryOn extends CommandBase
 {
-
-	private final List names;
-
-	public CommandCarryOn()
-	{
-		names = new ArrayList();
-		names.add("carryon");
-	}
-
-	@Override
-	public int compareTo(ICommand o)
-	{
-		return this.getName().compareTo(o.getName());
-	}
-
 	@Override
 	public String getName()
 	{
@@ -51,103 +38,7 @@ public class CommandCarryOn extends CommandBase implements ICommand
 	@Override
 	public String getUsage(ICommandSender sender)
 	{
-
-		return "/carryon <mode>";
-	}
-
-	@Override
-	public List<String> getAliases()
-	{
-		return this.names;
-	}
-
-	@Override
-	public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException
-	{
-		if (args.length > 0)
-		{
-			// Handling clear
-			if (args[0].toLowerCase().equals("clear"))
-			{
-				if (sender instanceof EntityPlayer)
-				{
-					EntityPlayer player = (EntityPlayer) sender;
-
-					int cleared = 0;
-					cleared += player.inventory.clearMatchingItems(RegistrationHandler.itemTile, 0, 64, null);
-					cleared += player.inventory.clearMatchingItems(RegistrationHandler.itemEntity, 0, 64, null);
-
-					CarryOn.network.sendTo(new CarrySlotPacket(9, player.getEntityId()), (EntityPlayerMP) player);
-
-					if (cleared != 1)
-						player.sendMessage(new TextComponentString("Cleared " + cleared + " Items!"));
-					else
-						player.sendMessage(new TextComponentString("Cleared " + cleared + " Item!"));
-				}
-
-			}
-			// Handling debug
-			else if (args[0].toLowerCase().equals("debug"))
-			{
-
-				if (sender instanceof EntityPlayer)
-				{
-					EntityPlayer player = (EntityPlayer) sender;
-					ItemStack main = player.getHeldItemMainhand();
-					if (!main.isEmpty() && main.getItem() == RegistrationHandler.itemTile)
-					{
-						player.sendMessage(new TextComponentString("Block: " + ItemTile.getBlock(main)));
-						player.sendMessage(new TextComponentString("BlockState: " + ItemTile.getBlockState(main)));
-						player.sendMessage(new TextComponentString("Meta: " + ItemTile.getMeta(main)));
-						player.sendMessage(new TextComponentString("ItemStack: " + ItemTile.getItemStack(main)));
-						
-						if(ModelOverridesHandler.hasCustomOverrideModel(ItemTile.getBlockState(main), ItemTile.getTileData(main)))
-							player.sendMessage(new TextComponentString("Override Model: " + ModelOverridesHandler.getOverrideObject(ItemTile.getBlockState(main), ItemTile.getTileData(main))));
-						
-						if(CustomPickupOverrideHandler.hasSpecialPickupConditions(ItemTile.getBlockState(main)))
-							player.sendMessage(new TextComponentString("Custom Pickup Condition: " + CustomPickupOverrideHandler.getPickupCondition(ItemTile.getBlockState(main))));
-						
-						
-						CarryOn.LOGGER.info("Block: " + ItemTile.getBlock(main));
-						CarryOn.LOGGER.info("BlockState: " + ItemTile.getBlockState(main));
-						CarryOn.LOGGER.info("Meta: " + ItemTile.getMeta(main));
-						CarryOn.LOGGER.info("ItemStack: " + ItemTile.getItemStack(main));
-						
-						if(ModelOverridesHandler.hasCustomOverrideModel(ItemTile.getBlockState(main), ItemTile.getTileData(main)))
-							CarryOn.LOGGER.info("Override Model: " + ModelOverridesHandler.getOverrideObject(ItemTile.getBlockState(main), ItemTile.getTileData(main)));
-						
-						if(CustomPickupOverrideHandler.hasSpecialPickupConditions(ItemTile.getBlockState(main)))
-							CarryOn.LOGGER.info("Custom Pickup Condition: " + CustomPickupOverrideHandler.getPickupCondition(ItemTile.getBlockState(main)));
-
-					}
-					else if(!main.isEmpty() && main.getItem() == RegistrationHandler.itemEntity)
-					{
-						player.sendMessage(new TextComponentString("Entity: " + ItemEntity.getEntity(main, server.getEntityWorld())));
-						player.sendMessage(new TextComponentString("Entity Name: " + ItemEntity.getEntityName(main)));
-
-						if(CustomPickupOverrideHandler.hasSpecialPickupConditions(ItemEntity.getEntity(main, server.getEntityWorld())))
-							player.sendMessage(new TextComponentString("Custom Pickup Condition: " + CustomPickupOverrideHandler.getPickupCondition(ItemEntity.getEntity(main, server.getEntityWorld()))));
-
-						CarryOn.LOGGER.info("Entity: " + ItemEntity.getEntity(main, server.getEntityWorld()));
-						CarryOn.LOGGER.info("Entity Name: " + ItemEntity.getEntityName(main));
-
-						if(CustomPickupOverrideHandler.hasSpecialPickupConditions(ItemEntity.getEntity(main, server.getEntityWorld())))
-							CarryOn.LOGGER.info("Custom Pickup Condition: " + CustomPickupOverrideHandler.getPickupCondition(ItemEntity.getEntity(main, server.getEntityWorld())));
-
-					}
-				}
-			}
-			else
-			{
-				throw new WrongUsageException(this.getUsage(sender));
-			}
-
-		}
-		else
-		{
-			throw new WrongUsageException(this.getUsage(sender));
-		}
-
+		return isOperator(sender) ? "/carryon <debug|clear [player]|place [player]>" : "/carryon <debug|clear>";
 	}
 
 	@Override
@@ -156,39 +47,114 @@ public class CommandCarryOn extends CommandBase implements ICommand
 		return true;
 	}
 
-	@Override
-	public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos)
+	private static boolean isOperator(ICommandSender sender)
 	{
+		return sender.canUseCommand(2, "carryon");
+	}
 
-		if (args.length > 0)
+	@Override
+	public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException
+	{
+		String mode = args.length == 0 ? "" : args[0];
+		if (mode.equals("debug") && args.length == 1)
+			handleDebug(sender, getCommandSenderAsPlayer(sender));
+		else if (mode.equals("clear") && args.length == 1)
+			handleClear(sender, Collections.singletonList(getCommandSenderAsPlayer(sender)));
+		else if (mode.equals("clear") && args.length == 2)
+			handleClear(sender, getTargets(server, sender, args[1]));
+		else if (mode.equals("place") && args.length <= 2)
+			handlePlace(sender, getTargets(server, sender, args.length == 2 ? args[1] : null));
+		else
+			throw new WrongUsageException(this.getUsage(sender));
+	}
+
+	private static List<EntityPlayerMP> getTargets(MinecraftServer server, ICommandSender sender, @Nullable String target) throws CommandException
+	{
+		if (!isOperator(sender))
+			throw new CommandException("commands.generic.permission");
+
+		return target == null ? Collections.singletonList(getCommandSenderAsPlayer(sender)) : getPlayers(server, sender, target);
+	}
+
+	private static void handleDebug(ICommandSender sender, EntityPlayerMP player)
+	{
+		CarryOnData carry = CarryOnDataManager.getCarryData(player);
+		if (carry.isCarrying(CarryType.BLOCK))
 		{
-			if (args.length == 1)
-			{
-				return CommandBase.getListOfStringsMatchingLastWord(args, "debug", "clear");
-			}
+			IBlockState state = carry.getBlock();
+			log(sender, "Block: " + state.getBlock());
+			log(sender, "BlockState: " + state);
+			log(sender, "NBT: " + carry.getNbt());
 
-			else
-			{
-				return Collections.<String>emptyList();
-			}
+			Optional<ModelOverride> override = ModelOverrideHandler.getModelOverride(state, carry.getTileNbt());
+			if (override.isPresent())
+				log(sender, "Override Model: " + override.get().getRenderObject());
 
+			Optional<PickupCondition> condition = PickupConditionHandler.getPickupCondition(state);
+			if (condition.isPresent())
+				log(sender, "Custom Pickup Condition: " + condition.get().getCondition());
+		}
+		else if (carry.isCarrying(CarryType.ENTITY))
+		{
+			Entity entity = carry.getEntity(player.world);
+			log(sender, "Entity: " + entity);
+			log(sender, "Entity Name: " + carry.getContentNbt().getString("id"));
+			log(sender, "NBT: " + carry.getNbt());
+
+			Optional<PickupCondition> condition = entity == null ? Optional.empty() : PickupConditionHandler.getPickupCondition(entity);
+			if (condition.isPresent())
+				log(sender, "Custom Pickup Condition: " + condition.get().getCondition());
+		}
+		else if (carry.isCarrying(CarryType.PLAYER))
+			log(sender, "Carrying Player.");
+	}
+
+	private void handleClear(ICommandSender sender, List<EntityPlayerMP> players)
+	{
+		int cleared = 0;
+		for (EntityPlayerMP player : players)
+		{
+			if (!CarryOnDataManager.isCarrying(player))
+				continue;
+
+			PlacementHandler.stopCarrying(player);
+			cleared++;
 		}
 
-		return Collections.<String>emptyList();
+		notifyCommandListener(sender, this, "Cleared " + cleared + (cleared == 1 ? " Item!" : " Items!"));
+	}
 
+	private void handlePlace(ICommandSender sender, List<EntityPlayerMP> players)
+	{
+		int placed = 0;
+		for (EntityPlayerMP player : players)
+		{
+			if (CarryOnDataManager.isCarrying(player) && PlacementHandler.placeCarried(player))
+				placed++;
+		}
+
+		notifyCommandListener(sender, this, "Placed " + placed + (placed == 1 ? " Item!" : " Items!"));
+	}
+
+	private static void log(ICommandSender sender, String toLog)
+	{
+		sender.sendMessage(new TextComponentString(toLog));
+		Constants.LOG.info(toLog);
+	}
+
+	@Override
+	public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos targetPos)
+	{
+		if (args.length == 1)
+			return getListOfStringsMatchingLastWord(args, isOperator(sender) ? Arrays.asList("debug", "clear", "place") : Arrays.asList("debug", "clear"));
+		if (args.length == 2 && !args[0].equals("debug") && isOperator(sender))
+			return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+		return Collections.emptyList();
 	}
 
 	@Override
 	public boolean isUsernameIndex(String[] args, int index)
 	{
-
-		return false;
+		return index == 1;
 	}
-
-	@Override
-	public int getRequiredPermissionLevel()
-	{
-		return 2;
-	}
-
 }
