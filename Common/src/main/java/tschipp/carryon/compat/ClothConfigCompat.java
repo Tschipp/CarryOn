@@ -6,6 +6,7 @@ import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import me.shedaniel.clothconfig2.impl.builders.SubCategoryBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import tschipp.carryon.Constants;
 import tschipp.carryon.config.AnnotationData;
 import tschipp.carryon.config.BuiltCategory;
 import tschipp.carryon.config.BuiltConfig;
@@ -94,7 +95,7 @@ public record ClothConfigCompat(BuiltConfig client, BuiltConfig common, Runnable
                     subBuilder.add(entry);
 
             } catch (IllegalAccessException e) {
-                e.printStackTrace();
+                Constants.LOG.error("Failed to build Cloth Config entry for property '{}'", propertyData.getId(), e);
             }
         });
 

@@ -20,6 +20,8 @@
 
 package tschipp.carryon.config;
 
+import tschipp.carryon.Constants;
+
 import java.lang.reflect.Field;
 import java.util.function.Consumer;
 
@@ -70,7 +72,7 @@ public class PropertyData {
         try {
             field.setBoolean(fieldClass, _boolean);
         } catch (Exception e) {
-            //Ignore
+            logSetError(e);
         }
     }
 
@@ -86,7 +88,7 @@ public class PropertyData {
         try {
             field.setInt(fieldClass, _int);
         } catch (Exception e) {
-            //Ignore
+            logSetError(e);
         }
     }
 
@@ -102,7 +104,7 @@ public class PropertyData {
         try {
             field.setDouble(fieldClass, _double);
         } catch (Exception e) {
-            //Ignore
+            logSetError(e);
         }
     }
 
@@ -119,8 +121,12 @@ public class PropertyData {
         try {
             field.set(fieldClass, arr);
         } catch (Exception e) {
-            //Ignore
+            logSetError(e);
         }
+    }
+
+    private void logSetError(Exception e) {
+        Constants.LOG.error("Failed to set config property '{}'", field != null ? getId() : "<unknown>", e);
     }
 
     public String[] getDefaultStringArray() {

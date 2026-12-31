@@ -149,7 +149,7 @@ public class ConfigLoaderImpl {
             }
             ListHandler.initConfigLists();
         } catch (Exception e) {
-            e.printStackTrace();
+            Constants.LOG.error("Failed to save configs", e);
         }
     }
 
@@ -160,7 +160,7 @@ public class ConfigLoaderImpl {
             for (BuiltCategory category : config.categories) buildCategory(configJson, category);
             CONFIGS.put(configJson, config);
         }catch (Exception e) {
-            e.printStackTrace();
+            Constants.LOG.error("Failed to register config '{}'", config.fileName, e);
         }
     }
 
