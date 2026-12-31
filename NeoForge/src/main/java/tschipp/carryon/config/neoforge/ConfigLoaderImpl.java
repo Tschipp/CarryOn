@@ -102,7 +102,7 @@ public class ConfigLoaderImpl {
             for (BuiltCategory category : config.categories) buildCategory(builder, category);
             CONFIGS.put(builder.build(), config);
         }catch (Exception e) {
-            e.printStackTrace();
+            Constants.LOG.error("Failed to register config '{}'", config.fileName, e);
         }
     }
 
@@ -128,7 +128,7 @@ public class ConfigLoaderImpl {
                 try {
                     return Arrays.asList(data.getStringArray());
                 } catch (IllegalAccessException e) {
-                    e.printStackTrace();
+                    Constants.LOG.error("Failed to read default string array for config property '{}'", data.getId(), e);
                 }
                 return new ArrayList<>();
             }, obj -> obj instanceof String);

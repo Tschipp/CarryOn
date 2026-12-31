@@ -62,7 +62,7 @@ public class CarriedObjectRender
 		}
 		catch (Exception e)
 		{
-			//hehe
+			Constants.LOG.warn("CarryOn: carried object render error", e);
 		}
 
 		if(carry.getActiveScript().isPresent())
@@ -78,19 +78,28 @@ public class CarriedObjectRender
 		return carry.isCarrying();
 	}
 
+	private static void restorePoseStack(PoseStack matrix, PoseStack.Pose initialPose)
+	{
+		while (!matrix.isEmpty() && matrix.last() != initialPose)
+			matrix.popPose();
+	}
+
 	private static void drawBlock(Player player, PoseStack matrix, int light, SubmitNodeCollector nodeCollector, boolean firstPerson, float partialTicks)
 	{
 		CarryOnData carry = CarryOnDataManager.getCarryData(player);
 		ItemStackRenderState renderState = new ItemStackRenderState();
 
+		PoseStack.Pose initialPose = matrix.last();
 		matrix.pushPose();
+		try {
+			PoseStack renderPose = CarryRenderHelper.setupBlockTransformations(player, matrix, carry, firstPerson);
 
-		PoseStack renderPose = CarryRenderHelper.setupBlockTransformations(player, matrix, carry, firstPerson);
-
-		ItemStack renderStack = CarryRenderHelper.getRenderItemStack(player).create();
-		Minecraft.getInstance().getItemModelResolver().updateForTopItem(renderState, renderStack, ItemDisplayContext.NONE, player.level(), null, 0);
-		renderState.submit(renderPose, nodeCollector, light,  OverlayTexture.NO_OVERLAY, 0);
-		matrix.popPose();
+			ItemStack renderStack = CarryRenderHelper.getRenderItemStack(player).create();
+			Minecraft.getInstance().getItemModelResolver().updateForTopItem(renderState, renderStack, ItemDisplayContext.NONE, player.level(), null, 0);
+			renderState.submit(renderPose, nodeCollector, light, OverlayTexture.NO_OVERLAY, 0);
+		} finally {
+			restorePoseStack(matrix, initialPose);
+		}
 	}
 
 	private static void drawEntity(Player player, PoseStack matrix, int light, float partialTicks,SubmitNodeCollector nodeCollector, boolean firstPerson) {
@@ -121,21 +130,21 @@ public class CarriedObjectRender
         }
         entity.setId(-1);
 
+        PoseStack.Pose initialPose = matrix.last();
         matrix.pushPose();
-
-		CarryRenderHelper.setupEntityTransformations(player, matrix, carry, firstPerson);
-
-        if (entity instanceof LivingEntity)
-            ((LivingEntity) entity).hurtTime = 0;
-
         try {
+            CarryRenderHelper.setupEntityTransformations(player, matrix, carry, firstPerson);
+
+            if (entity instanceof LivingEntity)
+                ((LivingEntity) entity).hurtTime = 0;
+
             EntityRenderState renderState = manager.extractEntity(entity, partialTicks);
 
             renderState.nameTag = null;
             renderState.scoreText = null;
             renderState.leashStates = null;
             renderState.lightCoords = light;
-			
+
             @SuppressWarnings({"unchecked", "rawtypes"})
             EntityRenderer renderer = manager.getRenderer(entity);
             renderer.submit(renderState, matrix, nodeCollector, new CameraRenderState());
@@ -144,10 +153,10 @@ public class CarriedObjectRender
         {
             Constants.LOG.warn("CarryOn: entity carry render error", e);
         }
-
-        matrix.popPose();
-		if(!firstPerson)
-			matrix.popPose();
+        finally
+        {
+            restorePoseStack(matrix, initialPose);
+        }
     }
 }
 

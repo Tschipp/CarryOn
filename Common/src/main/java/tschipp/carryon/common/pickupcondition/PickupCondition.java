@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
+import tschipp.carryon.Constants;
 import tschipp.carryon.platform.Services;
 import tschipp.carryon.utils.StringHelper;
 
@@ -79,7 +80,7 @@ public class PickupCondition
 				{
 					stateName = stateName + match.substring(match.indexOf("["));
 					BlockResult result = parseState(stateName);
-					return matchesProperties(state, result.properties());
+					return result != null && matchesProperties(state, result.properties());
 				}
 				else
 					return true;
@@ -90,7 +91,7 @@ public class PickupCondition
 		else
 		{
 			BlockResult res = parseState(match);
-			return res.blockState().getBlock() == state.getBlock() && matchesProperties(state, res.properties());
+			return res != null && res.blockState().getBlock() == state.getBlock() && matchesProperties(state, res.properties());
 		}
 	}
 
@@ -122,7 +123,7 @@ public class PickupCondition
 			BlockResult result = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, state, false);
 			return result;
 		} catch (CommandSyntaxException e) {
-			e.printStackTrace();
+			Constants.LOG.error("Failed to parse block state '{}' in pickup condition '{}'", state, str, e);
 		}
 		return null;
 	}

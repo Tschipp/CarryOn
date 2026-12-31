@@ -23,6 +23,7 @@ package tschipp.carryon.config;
 //Many Thanks to ThatGravyBoat for this template!
 
 import net.minecraft.core.HolderLookup;
+import tschipp.carryon.Constants;
 import tschipp.carryon.client.modeloverride.ModelOverrideHandler;
 import tschipp.carryon.common.config.ListHandler;
 import tschipp.carryon.common.pickupcondition.PickupConditionHandler;
@@ -40,7 +41,7 @@ public class ConfigLoader {
         try {
             category = buildCategory(null, object);
         } catch (Exception e) {
-            e.printStackTrace();
+            Constants.LOG.error("Failed to build config category for {}", object != null ? object.getClass().getName() : "null", e);
             category = null;
         }
         if (category instanceof BuiltConfig config) {
